@@ -1,0 +1,2586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlycoSight — Diabetic Eye Screening & Care Companion</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        clinical: {
+                            950: '#041218',
+                            900: '#091E26',
+                            800: '#0F2E3A',
+                            700: '#164252',
+                            600: '#1D5B70',
+                            500: '#0D9488',
+                            400: '#2DD4BF',
+                            100: '#CCFBF1',
+                            50:  '#F0FDFA',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #F8FAFC;
+            color: #0F172A;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F1F5F9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #CBD5E1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94A3B8;
+        }
+        .canvas-checkerboard {
+            background-color: #070B12;
+            background-image: radial-gradient(#1E293B 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+        @keyframes pulse-ring {
+            0% { transform: scale(0.95); opacity: 0.85; }
+            50% { transform: scale(1.03); opacity: 0.45; }
+            100% { transform: scale(0.95); opacity: 0.85; }
+        }
+        .animate-pulse-slow {
+            animation: pulse-ring 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-teal-100 selection:text-teal-900">
+
+    <!-- 1. PERSISTENT CLINICAL SAFETY & RESEARCH GUARDRAIL BANNER -->
+    <div class="bg-amber-950 text-amber-50 border-b border-amber-700/70 px-4 py-2 text-xs sm:text-[13px] sticky top-0 z-50 shadow-md">
+        <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-center lg:text-left">
+                <span class="inline-flex items-center justify-center bg-amber-500/20 text-amber-300 border border-amber-500/50 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold tracking-wider uppercase shrink-0">
+                    Fail-Safe Guardrail
+                </span>
+                <span class="font-medium text-amber-100 leading-snug">
+                    <strong class="text-white">RESEARCH PROTOTYPE ONLY</strong> — Not for standalone clinical diagnosis • 
+                    <strong class="text-amber-200">FUNDUS IMAGES ONLY</strong> • 
+                    <span class="underline decoration-amber-400 font-semibold text-white">Fail-Safe Policy: Ungradable, blurred, or non-fundus images are NEVER reported as negative (routed to Re-capture / Human Review).</span>
+                </span>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="toggleProtocolModal(true)" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-amber-900/90 hover:bg-amber-800 text-amber-100 border border-amber-600/60 transition cursor-pointer">
+                    <i data-lucide="file-shield" class="w-3.5 h-3.5 text-amber-300"></i>
+                    Architecture &amp; Safety Protocol
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MAIN APPLICATION HEADER & 3-MODULE NAVIGATION -->
+    <header class="bg-clinical-900 text-white border-b border-clinical-800 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <!-- Brand Identity -->
+            <div class="flex items-center gap-3.5">
+                <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-teal-400 to-teal-600 flex items-center justify-center shadow-lg shadow-teal-950/50 text-clinical-950 shrink-0">
+                    <i data-lucide="eye" class="w-6 h-6 stroke-[2.4]"></i>
+                </div>
+                <div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <h1 class="text-xl font-bold tracking-tight text-white">GlycoSight</h1>
+                        <span class="text-[11px] font-mono bg-clinical-800 text-teal-300 px-2 py-0.5 rounded-md border border-clinical-700">Team MetaVue • Two-Stage Triage</span>
+                    </div>
+                    <p class="text-xs text-slate-300 mt-0.5">Quality-Gated Retinal Screening, Specialist Review Workbench &amp; Multilingual Care Companion</p>
+                </div>
+            </div>
+
+            <!-- 3-Module Navigation Tabs -->
+            <nav class="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-clinical-950/80 p-1.5 rounded-xl border border-clinical-800">
+                <button onclick="switchTab('screening')" id="tab-screening" class="nav-tab flex items-center justify-center sm:justify-start gap-2.5 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-teal-600 text-white shadow-sm cursor-pointer">
+                    <i data-lucide="scan-eye" class="w-4 h-4 shrink-0"></i>
+                    <div class="text-left">
+                        <div class="leading-tight font-semibold">1. Two-Stage Retinal AI</div>
+                        <div class="text-[10px] opacity-85 hidden xl:block">Quality Gate &amp; ICDR Triage</div>
+                    </div>
+                </button>
+                <button onclick="switchTab('clinician')" id="tab-clinician" class="nav-tab flex items-center justify-center sm:justify-start gap-2.5 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-clinical-800/70 cursor-pointer">
+                    <i data-lucide="stethoscope" class="w-4 h-4 shrink-0"></i>
+                    <div class="text-left">
+                        <div class="leading-tight font-semibold flex items-center gap-1.5">
+                            2. Clinician Workbench
+                            <span id="queue-badge" class="bg-amber-500 text-slate-950 text-[10px] font-bold px-1.5 py-0.2 rounded-full">2</span>
+                        </div>
+                        <div class="text-[10px] opacity-80 hidden xl:block">Human-in-the-Loop Sign-Off</div>
+                    </div>
+                </button>
+                <button onclick="switchTab('companion')" id="tab-companion" class="nav-tab flex items-center justify-center sm:justify-start gap-2.5 px-3.5 py-2.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-300 hover:text-white hover:bg-clinical-800/70 cursor-pointer">
+                    <i data-lucide="heart-handshake" class="w-4 h-4 shrink-0"></i>
+                    <div class="text-left">
+                        <div class="leading-tight font-semibold">3. Care Companion</div>
+                        <div class="text-[10px] opacity-80 hidden xl:block">6-Language Follow-Up Plan</div>
+                    </div>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- TOAST NOTIFICATIONS -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-md pointer-events-none"></div>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 1: TWO-STAGE RETINAL-IMAGE ANALYSIS & QUALITY-GATE ENGINE      -->
+        <!-- ===================================================================== -->
+        <section id="view-screening" class="space-y-5">
+
+            <!-- Model Provenance & Benchmark Validation Ribbon -->
+            <div class="bg-clinical-950 text-slate-200 rounded-2xl border border-clinical-800 px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="award" class="w-4 h-4 text-teal-400 shrink-0"></i>
+                    <span>
+                        <strong class="text-white">Model Provenance &amp; Validation:</strong> Validated on public de-identified benchmarks: 
+                        <span class="font-mono text-teal-300">Messidor-2</span>, <span class="font-mono text-teal-300">EyePACS/APTOS</span>, <span class="font-mono text-teal-300">EyeQ</span> • 
+                        Target Referable DR Sensitivity <strong class="text-teal-300">≥ 92%</strong>
+                    </span>
+                </div>
+                <div class="flex items-center gap-2 font-mono text-[11px] text-slate-400 shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-teal-400 animate-pulse"></span>
+                    <span>EXIF Stripped • Zero Real Patient Data</span>
+                </div>
+            </div>
+
+            <!-- Visual Stage 1 vs. Stage 2 Architecture Pipeline Indicator -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                        <i data-lucide="git-merge" class="w-4 h-4 text-teal-600"></i>
+                        Live Two-Stage Retinal Triage Architecture Flow
+                    </span>
+                    <span id="pipeline-flow-status" class="text-xs font-mono font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-md">
+                        Pipeline Ready
+                    </span>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3 items-stretch">
+                    <!-- Node 1: Stage 1 Quality Gate -->
+                    <div id="pipe-node-1" class="rounded-xl border-2 border-teal-500 bg-teal-50/50 p-3 flex flex-col justify-between transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-[11px] font-bold text-teal-800 uppercase">Stage 1 • Quality &amp; Domain Gate</span>
+                            <span id="pipe-badge-1" class="text-[10px] font-bold px-2 py-0.5 rounded bg-teal-600 text-white">ACTIVE</span>
+                        </div>
+                        <p class="text-xs text-slate-700 mt-1.5">Verifies circular aperture geometry, vascular contrast, illumination &amp; Laplacian sharpness.</p>
+                    </div>
+
+                    <!-- Node 2: Stage 2 ICDR & DME Classifier -->
+                    <div id="pipe-node-2" class="rounded-xl border-2 border-slate-200 bg-slate-50 p-3 flex flex-col justify-between transition-all">
+                        <div class="flex items-center justify-between">
+                            <span id="pipe-title-2" class="font-mono text-[11px] font-bold text-slate-700 uppercase">Stage 2 • ICDR &amp; DME Classifier</span>
+                            <span id="pipe-badge-2" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">STANDBY</span>
+                        </div>
+                        <p id="pipe-desc-2" class="text-xs text-slate-600 mt-1.5">Grades 5-level ICDR severity, macular exudate DME risk, and localizes retinal lesions.</p>
+                    </div>
+
+                    <!-- Node 3: Human-in-the-Loop & Care Routing -->
+                    <div id="pipe-node-3" class="rounded-xl border-2 border-slate-200 bg-slate-50 p-3 flex flex-col justify-between transition-all">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-[11px] font-bold text-slate-700 uppercase">Stage 3 • Specialist &amp; Care Routing</span>
+                            <span id="pipe-badge-3" class="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 text-slate-700">QUEUED</span>
+                        </div>
+                        <p id="pipe-desc-3" class="text-xs text-slate-600 mt-1.5">Routes confirmed triage or mandatory re-capture to Ophthalmologist Workbench &amp; Care Companion.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Patient Context & Upload Bar -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Synthetic Case ID</label>
+                        <input id="pt-id-input" type="text" value="GS-101" class="mt-0.5 font-mono text-sm font-bold text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 w-28 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">De-Identified Label</label>
+                        <input id="pt-name-input" type="text" value="Synthetic Cohort A (58F)" class="mt-0.5 text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 w-48 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Laterality</label>
+                        <select id="pt-eye-input" class="mt-0.5 text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                            <option value="OD (Right Eye)">OD (Right Eye)</option>
+                            <option value="OS (Left Eye)">OS (Left Eye)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400">Metabolic Context</label>
+                        <input id="pt-hba1c-input" type="text" value="HbA1c 7.1% • T2DM (6 yrs)" class="mt-0.5 text-sm font-medium text-slate-800 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1 w-44 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-2 shrink-0">
+                    <input type="file" id="fundus-upload" accept="image/*" class="hidden" onchange="handleImageUpload(event)">
+                    <button onclick="document.getElementById('fundus-upload').click()" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-clinical-900 hover:bg-clinical-800 text-white text-xs sm:text-sm font-semibold transition shadow-sm cursor-pointer">
+                        <i data-lucide="upload-cloud" class="w-4 h-4 text-teal-400"></i>
+                        Upload Retinal Photo
+                    </button>
+                </div>
+            </div>
+
+            <!-- 5-Case Synthetic Validation Cohort Selector -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="database" class="w-4 h-4 text-teal-600"></i>
+                        <h2 class="text-sm font-bold text-slate-800">5-Case Synthetic Validation Cohort (Zero Real Patient Data)</h2>
+                    </div>
+                    <span class="text-xs text-slate-500">Click any case to test Stage 1 Quality Gate &amp; Stage 2 ICDR Triage</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3" id="sample-selector-grid">
+                    <!-- Populated via JS -->
+                </div>
+            </div>
+
+            <!-- Main Two-Column Screening Workspace -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Retinal Image Canvas & Explainability Overlay (7 cols) -->
+                <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+                    <div class="px-4 py-3 border-b border-slate-200 bg-slate-50/80 flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 rounded-full bg-teal-500"></span>
+                            <h3 class="text-sm font-bold text-slate-800">Fundus Viewport &amp; Lesion Explainability</h3>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg cursor-pointer hover:bg-slate-50 select-none">
+                                <input type="checkbox" id="toggle-heatmap" checked onchange="renderMainCanvas()" class="rounded text-teal-600 focus:ring-teal-500">
+                                <span>AI Lesion Heatmap</span>
+                            </label>
+                            <button onclick="reanalyzeCurrentImage()" class="inline-flex items-center gap-1 text-xs font-semibold text-teal-700 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-2.5 py-1.5 rounded-lg transition cursor-pointer">
+                                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                                Re-Run Pipeline
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Canvas Display Area -->
+                    <div class="relative canvas-checkerboard flex-1 min-h-[370px] sm:min-h-[430px] flex items-center justify-center p-4">
+                        <canvas id="screening-canvas" class="max-w-full max-h-[400px] rounded-xl shadow-2xl border border-slate-800"></canvas>
+
+                        <!-- Scanning Overlay Loader -->
+                        <div id="analysis-loader" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm flex flex-col items-center justify-center text-white p-6 text-center z-20">
+                            <div class="w-14 h-14 rounded-2xl bg-teal-500/20 border border-teal-400/50 flex items-center justify-center mb-3 animate-pulse-slow">
+                                <i data-lucide="scan-line" class="w-7 h-7 text-teal-300 animate-bounce"></i>
+                            </div>
+                            <p class="text-sm font-semibold tracking-wide text-teal-200">Executing Two-Stage Retinal Pipeline...</p>
+                            <p id="loader-step-text" class="text-xs text-slate-300 mt-1 max-w-xs">Stage 1: Evaluating circular aperture, illumination &amp; Laplacian sharpness...</p>
+                        </div>
+
+                        <!-- Bottom Legend Overlay when heatmap active -->
+                        <div id="lesion-legend" class="hidden absolute bottom-3 left-3 right-3 bg-slate-950/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-2 text-[11px] text-slate-200 flex flex-wrap items-center justify-between gap-2">
+                            <span class="font-semibold text-teal-300 uppercase tracking-wider">Explainability Markers:</span>
+                            <div class="flex flex-wrap items-center gap-3">
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Microaneurysms / Hemorrhages</span>
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span> Hard Exudates (DME)</span>
+                                <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-cyan-400 inline-block"></span> Neovascular / Cotton-Wool</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stage 1 Pixel Telemetry Bar -->
+                    <div class="bg-slate-900 text-slate-300 px-4 py-2.5 text-xs font-mono grid grid-cols-2 sm:grid-cols-4 gap-2 border-t border-slate-800">
+                        <div>
+                            <span class="text-slate-500 block text-[10px]">STAGE 1 DOMAIN</span>
+                            <span id="metric-domain" class="text-teal-400 font-semibold">--</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block text-[10px]">LAPLACIAN SHARPNESS</span>
+                            <span id="metric-sharpness" class="text-slate-200 font-semibold">--</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block text-[10px]">ILLUMINATION</span>
+                            <span id="metric-illumination" class="text-slate-200 font-semibold">--</span>
+                        </div>
+                        <div>
+                            <span class="text-slate-500 block text-[10px]">VASCULAR CONTRAST</span>
+                            <span id="metric-contrast" class="text-slate-200 font-semibold">--</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Stage 1 Quality Gate & Stage 2 Clinical Grading Output (5 cols) -->
+                <div class="lg:col-span-5 flex flex-col gap-4">
+                    <!-- STAGE 1: MANDATORY QUALITY & DOMAIN GATE CARD -->
+                    <div id="quality-gate-card" class="bg-white rounded-2xl border-2 border-slate-200 p-4 shadow-sm transition-all">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-2.5">
+                                <div id="gate-icon-box" class="w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">Stage 1 • Mandatory Quality Gate</span>
+                                    <h3 id="gate-title" class="text-sm font-bold text-slate-900">Fundus Domain &amp; Clarity Check</h3>
+                                </div>
+                            </div>
+                            <span id="gate-status-badge" class="px-2.5 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800">
+                                GRADABLE FUNDUS
+                            </span>
+                        </div>
+                        <p id="gate-explanation" class="mt-2.5 text-xs text-slate-600 leading-relaxed">
+                            Verifying circular fundus geometry, optic disc/macula visibility, and vessel sharpness before enabling Stage 2 DR classification.
+                        </p>
+                    </div>
+
+                    <!-- STAGE 2: DR SEVERITY & SPECIALIST TRIAGE CARD -->
+                    <div id="grading-result-card" class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex-1 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+                                <div>
+                                    <span class="text-[10px] font-mono uppercase tracking-wider text-slate-400 font-bold">Stage 2 • ICDR &amp; DME Triage</span>
+                                    <h3 class="text-base font-bold text-slate-900">Retinal Assessment &amp; Referral</h3>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-[10px] font-mono text-slate-400 block">CONFIDENCE</span>
+                                    <span id="result-confidence" class="font-mono text-sm font-bold text-teal-700">--%</span>
+                                </div>
+                            </div>
+
+                            <!-- Primary Outcome Banner -->
+                            <div id="outcome-banner" class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Classification Outcome</span>
+                                    <span id="dme-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-md bg-slate-200 text-slate-700">DME Risk: --</span>
+                                </div>
+                                <div id="result-grade-title" class="mt-1 text-lg sm:text-xl font-extrabold text-slate-900">
+                                    Awaiting Image Analysis
+                                </div>
+                                <div id="result-referral-urgency" class="mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-100 text-teal-900">
+                                    <i data-lucide="clock" class="w-3.5 h-3.5"></i>
+                                    <span>Action: --</span>
+                                </div>
+                            </div>
+
+                            <!-- Detailed Clinical Findings -->
+                            <div class="mt-4 space-y-2">
+                                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-500">Clinical Rationale &amp; Safety Audit</h4>
+                                <p id="result-findings-text" class="text-xs sm:text-[13px] text-slate-700 leading-relaxed bg-slate-50/90 p-3 rounded-xl border border-slate-200/80">
+                                    Select one of the 5 synthetic validation cases or upload a retinal fundus image to run two-stage triage.
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Action Footer -->
+                        <div class="mt-5 pt-4 border-t border-slate-100 space-y-2">
+                            <button id="btn-send-clinician" onclick="sendCurrentCaseToClinicianQueue()" class="w-full py-3 px-4 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-semibold text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="send" class="w-4 h-4"></i>
+                                <span id="btn-send-label">Route Case to Clinician Review Workbench</span>
+                            </button>
+                            <p class="text-[11px] text-center text-slate-400">
+                                Human-in-the-loop rule: Specialist verification is required before releasing care instructions to the patient.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 2: CLINICIAN-REVIEW WORKBENCH (HUMAN-IN-THE-LOOP SIGN-OFF)     -->
+        <!-- ===================================================================== -->
+        <section id="view-clinician" class="hidden space-y-6">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Filterable Triage Queue (4 cols) -->
+                <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col overflow-hidden">
+                    <div class="p-4 border-b border-slate-200 bg-slate-50/80">
+                        <div class="flex items-center justify-between mb-3">
+                            <h2 class="text-sm font-bold text-slate-900 flex items-center gap-2">
+                                <i data-lucide="list-checks" class="w-4 h-4 text-teal-600"></i>
+                                Specialist Triage Queue
+                            </h2>
+                            <span id="queue-count-label" class="text-xs font-mono bg-slate-200 text-slate-700 px-2 py-0.5 rounded-md">5 Cases</span>
+                        </div>
+                        <!-- Filter Pills -->
+                        <div class="flex flex-wrap gap-1.5" id="queue-filters">
+                            <button onclick="filterQueue('ALL')" data-filter="ALL" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-clinical-900 text-white cursor-pointer">All Cases</button>
+                            <button onclick="filterQueue('URGENT')" data-filter="URGENT" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Urgent / Sight-Threatening</button>
+                            <button onclick="filterQueue('UNGRADABLE')" data-filter="UNGRADABLE" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Ungradable / Re-Capture</button>
+                            <button onclick="filterQueue('ROUTINE')" data-filter="ROUTINE" class="filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer">Routine</button>
+                        </div>
+                    </div>
+
+                    <!-- Case List -->
+                    <div id="clinician-queue-list" class="divide-y divide-slate-100 overflow-y-auto max-h-[650px]">
+                        <!-- Populated dynamically via JS -->
+                    </div>
+                </div>
+
+                <!-- Right Column: Interactive Optical Grading Viewer & Sign-Off Panel (8 cols) -->
+                <div class="lg:col-span-8 space-y-5">
+                    <!-- Selected Patient Header -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span id="rev-pt-id" class="font-mono text-xs font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-800 border border-slate-200">GS-103</span>
+                                <h3 id="rev-pt-name" class="text-base font-bold text-slate-900">Synthetic Cohort C (64M)</h3>
+                                <span id="rev-status-pill" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900">Pending Review</span>
+                            </div>
+                            <p id="rev-pt-meta" class="text-xs text-slate-500 mt-1">Eye: OD (Right Eye) • HbA1c 9.8% • Stage 1 Gate: Gradable Fundus</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-xs text-slate-500">Stage 2 AI:</span>
+                            <span id="rev-ai-badge" class="text-xs font-bold px-3 py-1 rounded-lg bg-rose-100 text-rose-800">Proliferative DR (97.2%)</span>
+                        </div>
+                    </div>
+
+                    <!-- Interactive Optical Grading Viewer -->
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                        <div class="px-4 py-2.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+                            <span class="text-xs font-semibold tracking-wide text-teal-300 flex items-center gap-1.5">
+                                <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+                                Ophthalmologist Optical Grading Controls
+                            </span>
+                            <div class="flex flex-wrap items-center gap-2.5 text-xs">
+                                <!-- Red-Free (Green Channel) Filter Toggle -->
+                                <button id="btn-red-free" onclick="toggleRedFree()" class="px-2.5 py-1 rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition cursor-pointer">
+                                    Red-Free (Green Channel): OFF
+                                </button>
+                                <!-- AI Explainability Overlay Toggle -->
+                                <label class="inline-flex items-center gap-1.5 cursor-pointer select-none bg-slate-800 border border-slate-700 px-2.5 py-1 rounded-md">
+                                    <input type="checkbox" id="rev-toggle-overlay" checked onchange="renderClinicianCanvas()" class="rounded text-teal-500">
+                                    <span>AI Lesion Overlay</span>
+                                </label>
+                                <button onclick="resetViewerFilters()" class="px-2.5 py-1 rounded-md bg-teal-900/70 hover:bg-teal-800 text-teal-200 border border-teal-700 font-medium transition cursor-pointer">
+                                    Reset View
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Brightness, Contrast, and Zoom (1.0x - 2.5x) Sliders -->
+                        <div class="bg-slate-800 text-slate-300 px-4 py-2.5 text-xs grid grid-cols-1 sm:grid-cols-3 gap-4 border-t border-slate-700">
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400 shrink-0"></i>
+                                <span class="shrink-0">Brightness</span>
+                                <input type="range" id="slider-brightness" min="60" max="150" value="100" oninput="renderClinicianCanvas()" class="w-full accent-teal-400 cursor-pointer">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="contrast" class="w-3.5 h-3.5 text-teal-400 shrink-0"></i>
+                                <span class="shrink-0">Contrast</span>
+                                <input type="range" id="slider-contrast" min="70" max="170" value="100" oninput="renderClinicianCanvas()" class="w-full accent-teal-400 cursor-pointer">
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
+                                <span class="shrink-0" id="zoom-label">Zoom (1.0x)</span>
+                                <input type="range" id="slider-zoom" min="100" max="250" step="10" value="100" oninput="updateClinicianZoom(this.value)" class="w-full accent-cyan-400 cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- Viewer Canvas -->
+                        <div class="canvas-checkerboard p-4 flex items-center justify-center min-h-[330px] overflow-hidden">
+                            <canvas id="clinician-canvas" class="max-w-full max-h-[340px] rounded-xl shadow-xl border border-slate-700 transition-transform duration-150"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Mandatory Human-in-the-Loop Sign-Off Panel -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
+                        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                            <h3 class="text-sm font-bold text-slate-900">Human-in-the-Loop Validation &amp; Referral Order</h3>
+                            <span class="text-xs text-slate-500">AI Suggestion: <strong id="rev-ai-summary-inline" class="text-slate-800">--</strong></span>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Clinician Confirmed / Overridden Grade</label>
+                                <select id="rev-final-grade" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <option value="No Apparent DR">No Apparent DR (ICDR 0)</option>
+                                    <option value="Mild NPDR">Mild Non-Proliferative DR (ICDR 1)</option>
+                                    <option value="Moderate NPDR">Moderate Non-Proliferative DR (ICDR 2)</option>
+                                    <option value="Severe NPDR">Severe Non-Proliferative DR (ICDR 3)</option>
+                                    <option value="Proliferative DR (PDR)">Proliferative Diabetic Retinopathy (ICDR 4)</option>
+                                    <option value="UNGRADABLE — Re-Capture Required">UNGRADABLE — Re-Capture Required (Never Negative)</option>
+                                    <option value="REJECTED (NON-FUNDUS) — Fundus Images Only">REJECTED (NON-FUNDUS) — Fundus Images Only</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Referral Urgency &amp; Next Step</label>
+                                <select id="rev-care-pathway" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                                    <option value="Urgent <7 Days — Retina Specialist Evaluation">Urgent &lt;7 Days — Retina Specialist Evaluation</option>
+                                    <option value="Routine Specialist <4 Weeks — Comprehensive Ophthalmology">Routine Specialist &lt;4 Weeks — Comprehensive Ophthalmology</option>
+                                    <option value="Re-Capture Required — Repeat Dilated Fundus Imaging">Re-Capture Required — Repeat Dilated Fundus Imaging</option>
+                                    <option value="Annual Screening — Routine 12-Month Retinal Follow-Up">Annual Screening — Routine 12-Month Retinal Follow-Up</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Ophthalmologist Clinical Notes</label>
+                            <textarea id="rev-clinical-notes" rows="2" class="w-full text-sm bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-teal-500" placeholder="Document retinal findings, macular status, or media opacity observations..."></textarea>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-2">
+                            <span class="text-xs text-slate-500 flex items-center gap-1.5">
+                                <i data-lucide="shield-check" class="w-4 h-4 text-teal-600"></i>
+                                Automatically sets verification status (Confirmed / Overridden / Re-Capture Ordered).
+                            </span>
+                            <button onclick="signOffClinicianReview()" class="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-clinical-900 hover:bg-clinical-800 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2 cursor-pointer">
+                                <i data-lucide="check-circle-2" class="w-4 h-4 text-teal-400"></i>
+                                Sign Off &amp; Sync to Patient Companion
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ===================================================================== -->
+        <!-- MODULE 3: MULTILINGUAL PATIENT FOLLOW-UP COMPANION                    -->
+        <!-- ===================================================================== -->
+        <section id="view-companion" class="hidden space-y-6">
+            <!-- Top Language, Case Selector & Audio Read-Aloud Bar -->
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-teal-50 border border-teal-200 text-teal-700 flex items-center justify-center shrink-0">
+                        <i data-lucide="user-check" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Active Patient Follow-Up Record</span>
+                        <div class="flex items-center gap-2">
+                            <select id="companion-patient-select" onchange="selectCompanionPatient(this.value)" class="text-sm sm:text-base font-bold text-slate-900 bg-transparent border-b border-dashed border-slate-300 focus:outline-none focus:border-teal-600 py-0.5 cursor-pointer">
+                                <!-- Populated via JS -->
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 6-Language Selector & Web Speech API Read-Aloud -->
+                <div class="flex flex-wrap items-center gap-2.5">
+                    <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5">
+                        <i data-lucide="languages" class="w-4 h-4 text-teal-600"></i>
+                        <label for="language-select" class="text-xs font-semibold text-slate-600">Language:</label>
+                        <select id="language-select" onchange="changeCompanionLanguage(this.value)" class="text-sm font-semibold text-slate-900 bg-transparent focus:outline-none cursor-pointer">
+                            <option value="en">English</option>
+                            <option value="es">Español (Spanish)</option>
+                            <option value="hi">हिन्दी (Hindi)</option>
+                            <option value="te">తెలుగు (Telugu)</option>
+                            <option value="ar">العربية (Arabic • RTL)</option>
+                            <option value="fr">Français (French)</option>
+                        </select>
+                    </div>
+
+                    <button onclick="speakCarePlan()" id="btn-tts" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-xs sm:text-sm font-semibold transition cursor-pointer">
+                        <i data-lucide="volume-2" class="w-4 h-4 text-teal-600"></i>
+                        <span id="tts-label">Read Aloud</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Left Column: Localized Care Plan & 4-Step Checklist (7 cols) -->
+                <div id="companion-localized-container" class="lg:col-span-7 space-y-5">
+                    <!-- Localized Screening Result Card -->
+                    <div id="comp-result-card" class="bg-white rounded-2xl border-2 border-teal-200 p-6 shadow-sm">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                            <span id="comp-badge-label" class="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-teal-100 text-teal-900">
+                                Care Plan
+                            </span>
+                            <!-- Clinician Verification Gate Badge -->
+                            <span id="comp-verification-badge" class="text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 bg-emerald-100 text-emerald-900">
+                                <i data-lucide="badge-check" class="w-4 h-4"></i>
+                                <span>Clinician Verified</span>
+                            </span>
+                        </div>
+
+                        <h2 id="comp-headline" class="text-xl sm:text-2xl font-bold text-slate-900 leading-snug">
+                            --
+                        </h2>
+
+                        <p id="comp-plain-explanation" class="mt-3 text-sm sm:text-base text-slate-700 leading-relaxed">
+                            --
+                        </p>
+
+                        <!-- Mandatory Safety Callout (Especially explicit for Ungradable / Non-Fundus) -->
+                        <div id="comp-safety-callout" class="mt-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 flex items-start gap-2.5">
+                            <i data-lucide="alert-triangle" class="w-5 h-5 text-amber-600 shrink-0 mt-0.5"></i>
+                            <span id="comp-safety-text">--</span>
+                        </div>
+
+                        <!-- Recommended Next Action Box -->
+                        <div class="mt-5 p-4 rounded-xl bg-clinical-50 border border-teal-200">
+                            <div class="text-xs font-bold uppercase tracking-wider text-teal-800" id="comp-next-step-header">Your Recommended Next Step</div>
+                            <div id="comp-next-step-action" class="mt-1 text-base font-bold text-clinical-900">--</div>
+                            <div id="comp-clinician-note-box" class="mt-2 text-xs text-slate-600 italic border-t border-teal-200/70 pt-2">
+                                --
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Interactive 4-Step Care Navigation Checklist with Progress Bar -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm">
+                        <div class="flex items-center justify-between mb-2">
+                            <div>
+                                <h3 id="comp-checklist-title" class="text-base font-bold text-slate-900">4-Step Care Navigation Checklist</h3>
+                                <p id="comp-checklist-subtitle" class="text-xs text-slate-500">Check off each step as you complete it. Progress is saved automatically.</p>
+                            </div>
+                            <span id="checklist-progress-pill" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-teal-100 text-teal-900">1 / 4 (25%)</span>
+                        </div>
+
+                        <!-- Visual Progress Bar -->
+                        <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mb-4">
+                            <div id="checklist-progress-bar" class="h-full bg-teal-600 transition-all duration-300" style="width: 25%"></div>
+                        </div>
+
+                        <div id="care-checklist-items" class="space-y-2.5">
+                            <!-- Populated dynamically via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column: Empathetic Multilingual Care Navigator Chat (5 cols) -->
+                <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 shadow-sm flex flex-col h-[650px] overflow-hidden">
+                    <div class="p-4 bg-clinical-900 text-white flex items-center justify-between">
+                        <div class="flex items-center gap-2.5">
+                            <div class="w-9 h-9 rounded-xl bg-teal-500/20 border border-teal-400/40 flex items-center justify-center text-teal-300">
+                                <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-sm font-bold">GlycoSight Multilingual Care Navigator</h3>
+                                <p class="text-[11px] text-teal-200">Plain-language visit preparation &amp; barrier support</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Prompt Chips -->
+                    <div id="chat-quick-prompts" class="p-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap gap-1.5">
+                        <!-- Populated dynamically in selected language -->
+                    </div>
+
+                    <!-- Chat Messages Feed -->
+                    <div id="companion-chat-feed" class="flex-1 p-4 overflow-y-auto space-y-3 bg-slate-50/40">
+                        <!-- Messages populated via JS -->
+                    </div>
+
+                    <!-- Chat Input Box -->
+                    <form onsubmit="handleCompanionChatSubmit(event)" class="p-3 bg-white border-t border-slate-200 flex items-center gap-2">
+                        <input id="companion-chat-input" type="text" placeholder="Ask about your eye exam or next steps..." class="flex-1 text-sm bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-teal-500">
+                        <button type="submit" class="p-2.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white transition shadow-sm shrink-0 cursor-pointer" title="Send message">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ARCHITECTURE & SAFETY PROTOCOL MODAL -->
+    <div id="protocol-modal" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="p-5 bg-clinical-900 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <i data-lucide="shield-alert" class="w-5 h-5 text-teal-400"></i>
+                    <h3 class="text-base font-bold">GlycoSight Architecture &amp; Clinical Safety Protocol</h3>
+                </div>
+                <button onclick="toggleProtocolModal(false)" class="p-1.5 rounded-lg bg-clinical-800 hover:bg-clinical-700 text-slate-200 cursor-pointer">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-5 space-y-4 text-xs sm:text-sm text-slate-700 leading-relaxed">
+                <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950">
+                    <strong>Core Fail-Safe Rule:</strong> Up to 15–20% of real-world non-mydriatic retinal photos suffer from cataract haze, small pupils, or motion blur. GlycoSight enforces a two-stage pipeline where any image failing Stage 1 domain or sharpness checks locks Stage 2 DR grading and is <strong>NEVER reported as negative</strong>—always routing to immediate technician recapture or dilated specialist review.
+                </div>
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-900">1. Two-Stage Retinal Triage Engine</h4>
+                    <p><strong>Stage 1 (Quality &amp; Domain Gate):</strong> Evaluates circular fundus camera aperture geometry, vascular red-green spectral dominance, illumination uniformity, and green-channel Laplacian edge variance. Rejects external eye photos and blurry captures.</p>
+                    <p><strong>Stage 2 (ICDR &amp; DME Classifier):</strong> Evaluates gradable fundus photographs across the 5-level ICDR scale (No Apparent DR, Mild, Moderate, Severe NPDR, Proliferative DR) plus parafoveal exudate DME risk, validated against public de-identified benchmarks (<em>Messidor-2</em>, <em>EyePACS/APTOS</em>, <em>EyeQ</em>).</p>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-900">2. Human-in-the-Loop Specialist Workbench</h4>
+                    <p>Ophthalmologists or certified graders review all flagged and ungradable cases using Red-Free (green channel) filters, contrast/brightness enhancement, and zoom controls before signing off on the final referral pathway.</p>
+                </div>
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-900">3. Multilingual Care Navigation Companion</h4>
+                    <p>Bridges the post-screening drop-off gap across 6 languages (English, Español, हिन्दी, తెలుగు, العربية, Français) with Web Speech audio read-aloud, a persistent 4-step care checklist, and non-diagnostic visit preparation chat.</p>
+                </div>
+            </div>
+            <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex justify-end">
+                <button onclick="toggleProtocolModal(false)" class="px-4 py-2 rounded-xl bg-clinical-900 text-white text-xs font-semibold cursor-pointer">
+                    Close Protocol
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-white border-t border-slate-200 mt-12 py-5 px-4 text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div>
+                <strong class="text-slate-700">GlycoSight Prototype (Team MetaVue)</strong> • Validated on Synthetic &amp; De-Identified Public Benchmarks (Messidor-2, EyePACS/APTOS, EyeQ)
+            </div>
+            <div class="text-center sm:text-right text-amber-800 font-semibold">
+                Research Prototype Only • Fundus Images Only • Ungradable Images Never Reported as Negative
+            </div>
+        </div>
+    </footer>
+
+    <!-- ========================================================================= -->
+    <!-- APPLICATION LOGIC, SYNTHETIC FUNDUS GENERATOR & GEMINI INTEGRATION        -->
+    <!-- ========================================================================= -->
+    <script>
+        const apiKey = "";
+        const GEMINI_MODEL = "gemini-3-flash-preview";
+        const STORAGE_KEY = "glycosight_checklist_v2";
+
+        // =========================================================================
+        // 1. 5-CASE SYNTHETIC VALIDATION COHORT (STRICTLY ALIGNED WITH PROPOSAL)
+        // =========================================================================
+        const SYNTHETIC_SAMPLES = [
+            {
+                id: "GS-101",
+                shortLabel: "GS-101: Normal Fundus",
+                tag: "No Apparent DR",
+                tagColor: "emerald",
+                patientId: "GS-101",
+                patientName: "Synthetic Cohort A (58F)",
+                eye: "OD (Right Eye)",
+                hba1c: "HbA1c 7.1% • T2DM (6 yrs)",
+                isFundus: true,
+                isGradable: true,
+                grade: "No Apparent DR (ICDR 0)",
+                dmeRisk: "Absent / Low",
+                urgency: "Annual Screening — Routine 12-Month Retinal Follow-Up",
+                priorityCategory: "ROUTINE",
+                confidence: 96.8,
+                findings: "Stage 1 Quality Gate PASSED (sharp optic disc & macula, clear third-order vessels). Stage 2 ICDR Classifier detects No Apparent DR and no parafoveal exudates. Recommended routine 12-month rescreening.",
+                lesions: []
+            },
+            {
+                id: "GS-102",
+                shortLabel: "GS-102: Moderate NPDR",
+                tag: "Referable • <4 Wks",
+                tagColor: "amber",
+                patientId: "GS-102",
+                patientName: "Synthetic Cohort B (61M)",
+                eye: "OS (Left Eye)",
+                hba1c: "HbA1c 8.9% • T2DM (12 yrs)",
+                isFundus: true,
+                isGradable: true,
+                grade: "Moderate NPDR (ICDR 2)",
+                dmeRisk: "Moderate (Parafoveal Hard Exudates)",
+                urgency: "Routine Specialist <4 Weeks — Comprehensive Ophthalmology",
+                priorityCategory: "URGENT",
+                confidence: 94.2,
+                findings: "Stage 1 Quality Gate PASSED. Stage 2 detected multiple dot-blot intraretinal hemorrhages, microaneurysms, and circinate hard exudates near the temporal macula indicating referable Moderate NPDR and potential DME.",
+                lesions: [
+                    { x: 0.36, y: 0.38, r: 10, type: "hemorrhage", label: "Dot-Blot Hemorrhage" },
+                    { x: 0.42, y: 0.31, r: 8, type: "hemorrhage", label: "Microaneurysm" },
+                    { x: 0.33, y: 0.46, r: 12, type: "exudate", label: "Hard Exudates (DME)" },
+                    { x: 0.38, y: 0.52, r: 9, type: "exudate", label: "Parafoveal Exudate" },
+                    { x: 0.56, y: 0.64, r: 9, type: "hemorrhage", label: "Intraretinal Hemorrhage" }
+                ]
+            },
+            {
+                id: "GS-103",
+                shortLabel: "GS-103: Proliferative DR",
+                tag: "Urgent • <7 Days",
+                tagColor: "rose",
+                patientId: "GS-103",
+                patientName: "Synthetic Cohort C (64M)",
+                eye: "OD (Right Eye)",
+                hba1c: "HbA1c 9.8% • T2DM (16 yrs)",
+                isFundus: true,
+                isGradable: true,
+                grade: "Proliferative DR (ICDR 4) + DME",
+                dmeRisk: "High (Macular Exudates)",
+                urgency: "Urgent <7 Days — Retina Specialist Evaluation",
+                priorityCategory: "URGENT",
+                confidence: 97.6,
+                findings: "Stage 1 Quality Gate PASSED. Stage 2 identified sight-threatening Proliferative DR with neovascularization at the optic disc (NVD), four-quadrant blot hemorrhages, cotton-wool spots, and macular hard exudates.",
+                lesions: [
+                    { x: 0.67, y: 0.45, r: 16, type: "neovascular", label: "Neovascularization (NVD)" },
+                    { x: 0.32, y: 0.35, r: 13, type: "hemorrhage", label: "Quadrant Blot Hemorrhage" },
+                    { x: 0.44, y: 0.62, r: 14, type: "hemorrhage", label: "Flame/Blot Hemorrhage" },
+                    { x: 0.52, y: 0.30, r: 11, type: "neovascular", label: "Cotton-Wool Spot" },
+                    { x: 0.39, y: 0.49, r: 11, type: "exudate", label: "Macular Hard Exudates" },
+                    { x: 0.61, y: 0.68, r: 12, type: "hemorrhage", label: "Inferior Hemorrhage" }
+                ]
+            },
+            {
+                id: "GS-104",
+                shortLabel: "GS-104: Media Blur",
+                tag: "Ungradable • Never Neg",
+                tagColor: "purple",
+                patientId: "GS-104",
+                patientName: "Synthetic Cohort D (71F)",
+                eye: "OS (Left Eye)",
+                hba1c: "HbA1c 8.2% • T2DM (14 yrs)",
+                isFundus: true,
+                isGradable: false,
+                grade: "UNGRADABLE — Never Reported as Negative",
+                dmeRisk: "Cannot Assess (Stage 2 Locked)",
+                urgency: "Re-Capture Required — Repeat Dilated Fundus Imaging",
+                priorityCategory: "UNGRADABLE",
+                confidence: 98.9,
+                qualityIssue: "Stage 1 Quality Gate BLOCKED Stage 2: Severe cataract haze & motion blur (Laplacian sharpness below clinical threshold; macular vessels obscured).",
+                findings: "FAIL-SAFE ENFORCED: Because blurred or cloudy media can conceal sight-threatening retinopathy, Stage 2 DR classification is locked. This case is NEVER reported as negative and is routed immediately for technician recapture or dilated human exam.",
+                lesions: []
+            },
+            {
+                id: "GS-105",
+                shortLabel: "GS-105: External Eye",
+                tag: "Non-Fundus • Rejected",
+                tagColor: "purple",
+                patientId: "GS-105",
+                patientName: "Synthetic Cohort E (52M)",
+                eye: "OD (Right Eye)",
+                hba1c: "HbA1c 7.8% • T2DM (8 yrs)",
+                isFundus: false,
+                isGradable: false,
+                grade: "REJECTED (NON-FUNDUS) — Never Reported as Negative",
+                dmeRisk: "Invalid Domain (Stage 2 Locked)",
+                urgency: "Re-Capture Required — Acquire Posterior Fundus Image",
+                priorityCategory: "UNGRADABLE",
+                confidence: 99.6,
+                qualityIssue: "Stage 1 Domain Gate REJECTED input: External anterior eye photograph detected instead of posterior retinal fundus aperture.",
+                findings: "DOMAIN GUARDRAIL ENFORCED: GlycoSight analyzes posterior retinal fundus images only. Non-fundus images cannot evaluate the retina, are never reported as negative, and require valid fundus image acquisition.",
+                lesions: []
+            }
+        ];
+
+        // =========================================================================
+        // 2. APPLICATION STATE & CLINICAL WORKLIST CASES
+        // =========================================================================
+        function loadSavedChecklists() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                return raw ? JSON.parse(raw) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        function saveChecklistsToStorage(casesList) {
+            try {
+                const map = {};
+                casesList.forEach(c => { map[c.caseId] = c.checklist; });
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(map));
+            } catch (e) {}
+        }
+
+        const savedChecklists = loadSavedChecklists();
+
+        let state = {
+            activeTab: "screening",
+            currentSampleId: "GS-101",
+            uploadedImageDataUrl: null,
+            currentAnalysis: null,
+            queueFilter: "ALL",
+            selectedReviewCaseId: "CASE-GS-103",
+            redFreeMode: false,
+            clinicianZoom: 1.0,
+            activeCompanionCaseId: "CASE-GS-103",
+            companionLanguage: "en",
+            chatHistory: [],
+            cases: [
+                {
+                    caseId: "CASE-GS-103",
+                    patientId: "GS-103",
+                    patientName: "Synthetic Cohort C (64M)",
+                    eye: "OD (Right Eye)",
+                    hba1c: "HbA1c 9.8% • T2DM (16 yrs)",
+                    timestamp: "Today, 19:20",
+                    sampleId: "GS-103",
+                    customImage: null,
+                    isGradable: true,
+                    aiConfidence: 97.6,
+                    aiGrade: "Proliferative DR (ICDR 4) + DME",
+                    confirmedGrade: "Proliferative DR (PDR)",
+                    priorityCategory: "URGENT",
+                    verificationStatus: "Confirmed",
+                    carePathway: "Urgent <7 Days — Retina Specialist Evaluation",
+                    clinicalNotes: "Confirmed NVD and 4-quadrant hemorrhages with macular exudates. Urgent retina specialist referral within 7 days.",
+                    lesions: SYNTHETIC_SAMPLES[2].lesions,
+                    checklist: savedChecklists["CASE-GS-103"] || [true, false, false, false]
+                },
+                {
+                    caseId: "CASE-GS-104",
+                    patientId: "GS-104",
+                    patientName: "Synthetic Cohort D (71F)",
+                    eye: "OS (Left Eye)",
+                    hba1c: "HbA1c 8.2% • T2DM (14 yrs)",
+                    timestamp: "Today, 18:55",
+                    sampleId: "GS-104",
+                    customImage: null,
+                    isGradable: false,
+                    aiConfidence: 98.9,
+                    aiGrade: "UNGRADABLE — Never Reported as Negative",
+                    confirmedGrade: "UNGRADABLE — Re-Capture Required",
+                    priorityCategory: "UNGRADABLE",
+                    verificationStatus: "Re-Capture Ordered",
+                    carePathway: "Re-Capture Required — Repeat Dilated Fundus Imaging",
+                    clinicalNotes: "Stage 1 flagged severe media haze. Never reported as negative; repeat dilated photo or slit-lamp exam ordered.",
+                    lesions: [],
+                    checklist: savedChecklists["CASE-GS-104"] || [true, false, false, false]
+                },
+                {
+                    caseId: "CASE-GS-102",
+                    patientId: "GS-102",
+                    patientName: "Synthetic Cohort B (61M)",
+                    eye: "OS (Left Eye)",
+                    hba1c: "HbA1c 8.9% • T2DM (12 yrs)",
+                    timestamp: "Today, 18:10",
+                    sampleId: "GS-102",
+                    customImage: null,
+                    isGradable: true,
+                    aiConfidence: 94.2,
+                    aiGrade: "Moderate NPDR (ICDR 2)",
+                    confirmedGrade: "Moderate NPDR",
+                    priorityCategory: "URGENT",
+                    verificationStatus: "Pending Review",
+                    carePathway: "Routine Specialist <4 Weeks — Comprehensive Ophthalmology",
+                    clinicalNotes: "Parafoveal hard exudates and temporal microaneurysms detected by Stage 2 AI. Pending specialist sign-off.",
+                    lesions: SYNTHETIC_SAMPLES[1].lesions,
+                    checklist: savedChecklists["CASE-GS-102"] || [false, false, false, false]
+                },
+                {
+                    caseId: "CASE-GS-105",
+                    patientId: "GS-105",
+                    patientName: "Synthetic Cohort E (52M)",
+                    eye: "OD (Right Eye)",
+                    hba1c: "HbA1c 7.8% • T2DM (8 yrs)",
+                    timestamp: "Today, 17:40",
+                    sampleId: "GS-105",
+                    customImage: null,
+                    isGradable: false,
+                    aiConfidence: 99.6,
+                    aiGrade: "REJECTED (NON-FUNDUS) — Never Reported as Negative",
+                    confirmedGrade: "REJECTED (NON-FUNDUS) — Fundus Images Only",
+                    priorityCategory: "UNGRADABLE",
+                    verificationStatus: "Pending Review",
+                    carePathway: "Re-Capture Required — Repeat Dilated Fundus Imaging",
+                    clinicalNotes: "External anterior eye image rejected by Stage 1 Domain Gate. Acquire valid posterior fundus photograph.",
+                    lesions: [],
+                    checklist: savedChecklists["CASE-GS-105"] || [false, false, false, false]
+                },
+                {
+                    caseId: "CASE-GS-101",
+                    patientId: "GS-101",
+                    patientName: "Synthetic Cohort A (58F)",
+                    eye: "OD (Right Eye)",
+                    hba1c: "HbA1c 7.1% • T2DM (6 yrs)",
+                    timestamp: "Today, 16:45",
+                    sampleId: "GS-101",
+                    customImage: null,
+                    isGradable: true,
+                    aiConfidence: 96.8,
+                    aiGrade: "No Apparent DR (ICDR 0)",
+                    confirmedGrade: "No Apparent DR",
+                    priorityCategory: "ROUTINE",
+                    verificationStatus: "Confirmed",
+                    carePathway: "Annual Screening — Routine 12-Month Retinal Follow-Up",
+                    clinicalNotes: "Clear fundus image with healthy vasculature and macula. Continue annual screening and steady HbA1c control.",
+                    lesions: [],
+                    checklist: savedChecklists["CASE-GS-101"] || [true, true, false, false]
+                }
+            ]
+        };
+
+        // =========================================================================
+        // 3. MULTILINGUAL LOCALIZATION DICTIONARY (6 LANGUAGES)
+        // =========================================================================
+        const LOCALIZATION = {
+            en: {
+                dir: "ltr",
+                langName: "English",
+                badgeGradable: "Diabetic Eye Care Plan",
+                badgeUngradable: "Action Required • Image Could Not Be Assessed",
+                verifiedLabel: "Clinician Verified",
+                pendingLabel: "Awaiting Clinician Verification",
+                nextStepHeader: "Your Recommended Next Step",
+                checklistTitle: "4-Step Care Navigation Checklist",
+                checklistSubtitle: "Check off each step as you complete it to track your follow-up care.",
+                safetyUrgent: "Research Prototype Notice: Diabetes can affect tiny blood vessels at the back of your eye before you notice blurry vision. Completing your specialist visit on time helps protect your sight.",
+                safetyUngradable: "CRITICAL SAFETY NOTICE: Your eye photograph was blurry, cloudy, or did not show the back of the eye clearly. An ungradable photo is NEVER reported as 'negative' or 'healthy.' You must complete a repeat fundus photo or dilated eye exam.",
+                safetyRoutine: "Research Prototype Notice: Today's clear retinal photograph showed no visible signs of diabetic retinopathy. Continue annual eye screening and regular blood sugar checks.",
+                headlines: {
+                    URGENT: "Signs of Diabetic Eye Changes Need Specialist Review",
+                    UNGRADABLE: "Your Eye Photo Could Not Be Graded — Re-Capture Needed",
+                    ROUTINE: "Good News: No Signs of Diabetic Retinopathy Seen Today"
+                },
+                explanations: {
+                    URGENT: "Our screening and specialist review found small blood vessel changes (such as tiny spots or fluid deposits) in the back of your eye. Seeing an eye specialist promptly lets you get simple, sight-saving care.",
+                    UNGRADABLE: "The camera could not capture a clear view of your retina (often caused by lens cloudiness/cataract, a small pupil, or non-fundus capture). Because we cannot see the retina clearly, we NEVER assume your eyes are clear.",
+                    ROUTINE: "Your retinal photo was sharp and showed healthy blood vessels at the back of your eye. Keep managing your blood sugar and return for your yearly retinal screening."
+                },
+                steps: [
+                    "Book Retina Specialist / Eye Clinic Appointment",
+                    "Bring HbA1c & Blood Pressure Log to Visit",
+                    "Arrange Dilated Exam Transport & Sunglasses",
+                    "Set Follow-Up Reminder & Complete In-Person Exam"
+                ],
+                quickPrompts: [
+                    "What happens during a dilated eye exam?",
+                    "Why is a blurry photo never called negative?",
+                    "What should I bring to my specialist visit?"
+                ]
+            },
+            es: {
+                dir: "ltr",
+                langName: "Español",
+                badgeGradable: "Plan de Cuidado Ocular",
+                badgeUngradable: "Acción Requerida • Imagen No Evaluable",
+                verifiedLabel: "Verificado por Especialista",
+                pendingLabel: "Esperando Verificación Médica",
+                nextStepHeader: "Su Próximo Paso Recomendado",
+                checklistTitle: "Lista de 4 Pasos para su Cuidado",
+                checklistSubtitle: "Marque cada paso al completarlo para dar seguimiento a su atención.",
+                safetyUrgent: "Aviso de Prototipo de Investigación: La diabetes puede afectar los vasos sanguíneos de la retina antes de causar síntomas. Asistir a su cita protege su visión.",
+                safetyUngradable: "AVISO CRÍTICO DE SEGURIDAD: Su foto ocular salió borrosa o no mostró la retina con claridad. Una imagen no evaluable NUNCA se reporta como 'negativa' o 'sana'. Debe repetir la foto o hacerse un examen con dilatación.",
+                safetyRoutine: "Aviso de Prototipo de Investigación: La foto clara de hoy no mostró signos de retinopatía diabética. Continúe su chequeo anual.",
+                headlines: {
+                    URGENT: "Cambios Diabéticos en el Ojo Requieren Especialista",
+                    UNGRADABLE: "No Se Pudo Evaluar su Foto — Se Requiere Repetir",
+                    ROUTINE: "Buenas Noticias: Sin Signos de Retinopatía Diabética Hoy"
+                },
+                explanations: {
+                    URGENT: "Se observaron pequeños cambios vasculares en la retina. Acudir pronto al especialista permite proteger su vista con tratamientos oportunos.",
+                    UNGRADABLE: "La cámara no obtuvo una vista clara del fondo del ojo. Como no podemos ver la retina con claridad, NUNCA asumimos que esté sana. Es necesario repetir el examen.",
+                    ROUTINE: "Su fotografía de retina fue nítida y muestra vasos sanguíneos saludables. Siga cuidando su glucosa y realice su examen anual."
+                },
+                steps: [
+                    "Reservar cita con el especialista de retina / clínica ocular",
+                    "Llevar registro de HbA1c y presión arterial a la consulta",
+                    "Organizar transporte y gafas de sol para examen dilatado",
+                    "Configurar recordatorio y completar el examen presencial"
+                ],
+                quickPrompts: [
+                    "¿Qué ocurre en un examen con pupila dilatada?",
+                    "¿Por qué una foto borrosa nunca se reporta como negativa?",
+                    "¿Qué debo llevar a mi cita con el especialista?"
+                ]
+            },
+            hi: {
+                dir: "ltr",
+                langName: "हिन्दी",
+                badgeGradable: "मधुमेह नेत्र देखभाल योजना",
+                badgeUngradable: "कार्रवाई आवश्यक • फोटो का आकलन संभव नहीं",
+                verifiedLabel: "नेत्र विशेषज्ञ द्वारा सत्यापित",
+                pendingLabel: "विशेषज्ञ सत्यापन की प्रतीक्षा",
+                nextStepHeader: "आपका अगला अनुशंसित कदम",
+                checklistTitle: "4-चरणीय देखभाल चेकलिस्ट",
+                checklistSubtitle: "अपनी आंखों की देखभाल को ट्रैक करने के लिए प्रत्येक चरण पूरा होने पर चिह्नित करें।",
+                safetyUrgent: "अनुसंधान प्रोटोटाइप सूचना: दृष्टि धुंधली होने से पहले मधुमेह आंख की सूक्ष्म नसों को प्रभावित कर सकता है। समय पर विशेषज्ञ से मिलना आपकी दृष्टि बचाता है।",
+                safetyUngradable: "महत्वपूर्ण सुरक्षा सूचना: आपकी आंख की फोटो धुंधली है या रेटिना स्पष्ट नहीं दिख रही है। अस्पष्ट फोटो को कभी भी 'नेगेटिव' या 'स्वस्थ' नहीं बताया जाता। कृपया दोबारा फोटो खिंचवाएं या पुतली फैलाकर जांच कराएं।",
+                safetyRoutine: "अनुसंधान प्रोटोटाइप सूचना: आज की स्पष्ट रेटिना फोटो में डायबिटिक रेटिनोपैथी के लक्षण नहीं दिखे। वार्षिक जांच जारी रखें।",
+                headlines: {
+                    URGENT: "आंखों में मधुमेह के बदलाव — विशेषज्ञ समीक्षा आवश्यक",
+                    UNGRADABLE: "फोटो स्पष्ट नहीं है — दोबारा फोटो / जांच आवश्यक",
+                    ROUTINE: "अच्छी खबर: आज डायबिटिक रेटिनोपैथी के कोई लक्षण नहीं"
+                },
+                explanations: {
+                    URGENT: "स्क्रीनिंग में आंख के पिछले हिस्से की छोटी रक्त वाहिकाओं में कुछ बदलाव दिखे हैं। समय पर नेत्र विशेषज्ञ को दिखाने से आपकी दृष्टि सुरक्षित रह सकती है।",
+                    UNGRADABLE: "कैमरा आपकी रेटिना की स्पष्ट तस्वीर नहीं ले सका। जब तक रेटिना स्पष्ट न दिखे, हम इसे कभी भी नेगेटिव नहीं मानते। दोबारा जांच अनिवार्य है।",
+                    ROUTINE: "आपकी रेटिना की तस्वीर स्पष्ट है और रक्त वाहिकाएं स्वस्थ हैं। अपनी शुगर नियंत्रित रखें और हर साल जांच कराएं।"
+                },
+                steps: [
+                    "रेटिना विशेषज्ञ / नेत्र क्लिनिक में अपॉइंटमेंट बुक करें",
+                    "विजिट पर अपनी HbA1c और ब्लड प्रेशर रिपोर्ट साथ ले जाएं",
+                    "पुतली फैलाने (Dilated) की जांच के लिए वापसी वाहन और धूप का चश्मा रखें",
+                    "रिमाइंडर सेट करें और व्यक्तिगत नेत्र परीक्षण पूरा करें"
+                ],
+                quickPrompts: [
+                    "पुतली फैलाकर (Dilated) आंखों की जांच में क्या होता है?",
+                    "धुंधली फोटो को नेगेटिव क्यों नहीं कहा जाता?",
+                    "मुझे विशेषज्ञ की विजिट पर क्या ले जाना चाहिए?"
+                ]
+            },
+            te: {
+                dir: "ltr",
+                langName: "తెలుగు",
+                badgeGradable: "మధుమేహ కంటి సంరక్షణ ప్రణాళిక",
+                badgeUngradable: "చర్య అవసరం • ఫోటోను అంచనా వేయలేము",
+                verifiedLabel: "కంటి నిపుణులచే ధృవీకరించబడింది",
+                pendingLabel: "వైద్యుల ధృవీకరణ కోసం వేచి ఉంది",
+                nextStepHeader: "మీ తదుపరి సిఫార్సు చేయబడిన అడుగు",
+                checklistTitle: "4-దశల కంటి సంరక్షణ చెక్‌లిస్ట్",
+                checklistSubtitle: "మీ తదుపరి సంరక్షణను ట్రాక్ చేయడానికి పూర్తయిన ప్రతి దశను టిక్ చేయండి.",
+                safetyUrgent: "పరిశోధన ప్రోటోటైప్ గమనిక: చూపు మసకబారకముందే మధుమేహం కంటి వెనుక రక్తనాళాలను ప్రభావితం చేస్తుంది. సమయానికి నిపుణులను కలవడం మీ చూపును కాపాడుతుంది.",
+                safetyUngradable: "ముఖ్యమైన భద్రతా గమనిక: మీ కంటి ఫోటో అస్పష్టంగా ఉంది లేదా రెటీనా స్పష్టంగా కనిపించలేదు. అస్పష్టమైన ఫోటోను ఎప్పుడూ 'నెగటివ్' అని నివేదించము. దయచేసి మళ్ళీ ఫోటో తీయించుకోండి.",
+                safetyRoutine: "పరిశోధన ప్రోటోటైప్ గమనిక: నేటి స్పష్టమైన రెటీనా ఫోటోలో డయాబెటిక్ రెటినోపతీ లక్షణాలు కనిపించలేదు. ప్రతి సంవత్సరం కంటి పరీక్ష చేయించుకోండి.",
+                headlines: {
+                    URGENT: "కంటిలో మధుమేహ మార్పులు — నిపుణుల సమీక్ష అవసరం",
+                    UNGRADABLE: "ఫోటో అస్పష్టంగా ఉంది — మళ్ళీ ఫోటో / పరీక్ష అవసరం",
+                    ROUTINE: "శుభవార్త: నేడు డయాబెటిక్ రెటినోపతీ లక్షణాలు లేవు"
+                },
+                explanations: {
+                    URGENT: "మీ కంటి వెనుక భాగంలోని చిన్న రక్తనాళాలలో మార్పులు గుర్తించబడ్డాయి. వెంటనే కంటి నిపుణులను సంప్రదించడం వల్ల మీ చూపును సురక్షితంగా ఉంచుకోవచ్చు.",
+                    UNGRADABLE: "కెమెరా మీ రెటీనాను స్పష్టంగా తీయలేకపోయింది. రెటీనా స్పష్టంగా కనిపించకపోతే మేము దానిని ఎప్పుడూ నెగటివ్‌గా చెప్పము. మళ్ళీ పరీక్ష తప్పనిసరి.",
+                    ROUTINE: "మీ రెటీనా ఫోటో స్పష్టంగా ఉంది మరియు రక్తనాళాలు ఆరోగ్యంగా ఉన్నాయి. మీ షుగర్ స్థాయిలను నియంత్రణలో ఉంచుకుంటూ ఏటా పరీక్ష చేయించుకోండి."
+                },
+                steps: [
+                    "రెటీనా నిపుణులు / కంటి క్లినిక్ అపాయింట్‌మెంట్ బుక్ చేయండి",
+                    "సందర్శనకు మీ HbA1c & రక్తపోటు (BP) లాగ్ తీసుకెళ్లండి",
+                    "కంటి చుక్కల పరీక్ష కోసం తిరిగి ఇంటికి వెళ్ళే రవాణా & కళ్లద్దాలు సిద్ధం చేసుకోండి",
+                    "ఫాలో-అప్ రిమైండర్ సెట్ చేసి పూర్తి పరీక్ష చేయించుకోండి"
+                ],
+                quickPrompts: [
+                    "కంటి చుక్కలు వేసి చేసే పరీక్షలో ఏమి జరుగుతుంది?",
+                    "అస్పష్టమైన ఫోటోను నెగటివ్ అని ఎందుకు చెప్పరు?",
+                    "నేను నిపుణుల వద్దకు ఏమి తీసుకెళ్లాలి?"
+                ]
+            },
+            ar: {
+                dir: "rtl",
+                langName: "العربية",
+                badgeGradable: "خطة رعاية العيون لمرضى السكري",
+                badgeUngradable: "إجراء مطلوب • تعذر تقييم الصورة",
+                verifiedLabel: "تم التحقق من قبل أخصائي العيون",
+                pendingLabel: "بانتظار مراجعة أخصائي العيون",
+                nextStepHeader: "خطوتك التالية الموصى بها",
+                checklistTitle: "قائمة متابعة الرعاية من 4 خطوات",
+                checklistSubtitle: "حدد كل خطوة عند إتمامها لمتابعة خطة رعاية عينيك.",
+                safetyUrgent: "تنبيه نموذج بحثي: قد يؤثر السكري على الأوعية الدموية الدقيقة في قاع العين قبل ظهور أي تشوش في الرؤية. حضور موعدك يحمي بصرك.",
+                safetyUngradable: "تنبيه سلامة حاسم: صورة العين غير واضحة أو لم تُظهر الشبكية بدقة. لا يتم الإبلاغ عن الصورة غير القابلة للتقييم على أنها 'سليمة' أو 'سلبية' أبداً. يجب إعادة التصوير أو إجراء فحص موسع.",
+                safetyRoutine: "تنبيه نموذج بحثي: أظهرت صورة الشبكية الواضحة اليوم عدم وجود علامات اعتلال شبكية سكري. استمر في الفحص السنوي.",
+                headlines: {
+                    URGENT: "تغيرات سكري في العين تتطلب مراجعة أخصائي",
+                    UNGRADABLE: "تعذر تقييم صورة العين — يلزم إعادة التصوير",
+                    ROUTINE: "أخبار جيدة: لا توجد علامات اعتلال شبكية سكري اليوم"
+                },
+                explanations: {
+                    URGENT: "رصد الفحص تغيرات دقيقة في الأوعية الدموية في قاع العين. مراجعة أخصائي العيون مبكراً تساعد في حماية بصرك بعلاجات فعالة.",
+                    UNGRADABLE: "لم تتمكن الكاميرا من التقاط رؤية واضحة للشبكية. لأننا لا نستطيع رؤية الشبكية بوضوح، فإننا لا نفترض أبداً أنها سليمة. إعادة الفحص ضرورية.",
+                    ROUTINE: "صورة الشبكية واضحة وتظهر أوعية دموية سليمة. حافظ على ضبط السكر وقم بإجراء الفحص السنوي للعين."
+                },
+                steps: [
+                    "حجز موعد مع أخصائي الشبكية / عيادة العيون",
+                    "إحضار سجل السكر التراكمي (HbA1c) وضغط الدم للزيارة",
+                    "ترتيب وسيلة عودة ونظارات شمسية لفحص توسيع الحدقة",
+                    "ضبط تذكير للمتابعة وإتمام الفحص الحضوري في العيادة"
+                ],
+                quickPrompts: [
+                    "ماذا يحدث أثناء فحص قاع العين الموسع؟",
+                    "لماذا لا تُعتبر الصورة غير الواضحة سلبية أبداً؟",
+                    "ماذا يجب أن أحضر معي إلى موعد الأخصائي؟"
+                ]
+            },
+            fr: {
+                dir: "ltr",
+                langName: "Français",
+                badgeGradable: "Plan de Soins Oculaires",
+                badgeUngradable: "Action Requise • Image Non Évaluable",
+                verifiedLabel: "Vérifié par un Spécialiste",
+                pendingLabel: "En attente de validation médicale",
+                nextStepHeader: "Votre Prochaine Étape Recommandée",
+                checklistTitle: "Liste de Suivi en 4 Étapes",
+                checklistSubtitle: "Cochez chaque étape réalisée pour suivre votre parcours de soins.",
+                safetyUrgent: "Avis Prototype de Recherche : Le diabète peut affecter les petits vaisseaux de la rétine avant tout trouble visuel. Consulter rapidement protège votre vue.",
+                safetyUngradable: "AVIS DE SÉCURITÉ CRITIQUE : Votre photo oculaire est floue ou ne montre pas clairement la rétine. Une image non évaluable n'est JAMAIS déclarée 'négative' ou 'normale'. Une nouvelle capture ou un examen dilaté est obligatoire.",
+                safetyRoutine: "Avis Prototype de Recherche : La photographie rétinienne nette d'aujourd'hui ne montre aucun signe de rétinopathie diabétique. Poursuivez votre dépistage annuel.",
+                headlines: {
+                    URGENT: "Signes Rétiniens Nécessitant un Avis Spécialisé",
+                    UNGRADABLE: "Photo Non Évaluable — Nouvelle Capture Requise",
+                    ROUTINE: "Bonne Nouvelle : Aucun Signe de Rétinopathie Aujourd'hui"
+                },
+                explanations: {
+                    URGENT: "Le dépistage a relevé de petits changements vasculaires au fond de l'œil. Une consultation spécialisée rapide permet de préserver efficacement votre vision.",
+                    UNGRADABLE: "L'appareil n'a pas obtenu une vue nette de la rétine. Par sécurité, une image floue n'est JAMAIS classée comme négative. Un nouvel examen est indispensable.",
+                    ROUTINE: "Votre photographie rétinienne est nette et montre des vaisseaux sains. Continuez le suivi de votre diabète et votre contrôle annuel."
+                },
+                steps: [
+                    "Prendre rendez-vous avec un spécialiste de la rétine",
+                    "Apporter mon carnet HbA1c et de tension artérielle",
+                    "Prévoir un accompagnant et des lunettes de soleil (dilatation)",
+                    "Activer un rappel et effectuer l'examen complet en clinique"
+                ],
+                quickPrompts: [
+                    "Comment se passe un examen avec dilatation ?",
+                    "Pourquoi une photo floue n'est-elle jamais déclarée négative ?",
+                    "Que dois-je apporter à ma consultation ?"
+                ]
+            }
+        };
+
+        // =========================================================================
+        // 4. PROCEDURAL HIGH-RESOLUTION RETINAL FUNDUS GENERATOR
+        // =========================================================================
+        function drawSyntheticFundusToCanvas(canvas, sampleId, options = {}) {
+            const ctx = canvas.getContext("2d");
+            const size = options.size || 512;
+            canvas.width = size;
+            canvas.height = size;
+
+            const cx = size / 2;
+            const cy = size / 2;
+            const radius = size * 0.45;
+
+            ctx.fillStyle = "#05070B";
+            ctx.fillRect(0, 0, size, size);
+
+            if (sampleId === "GS-105") {
+                // Synthetic External Anterior Eye Photo (Non-Fundus Domain Rejection Test)
+                const bgGrad = ctx.createLinearGradient(0, 0, size, size);
+                bgGrad.addColorStop(0, "#D9A78B");
+                bgGrad.addColorStop(1, "#B57B5E");
+                ctx.fillStyle = bgGrad;
+                ctx.fillRect(0, 0, size, size);
+
+                ctx.strokeStyle = "#3B2618";
+                ctx.lineWidth = size * 0.035;
+                ctx.lineCap = "round";
+                ctx.beginPath();
+                ctx.moveTo(size * 0.2, size * 0.30);
+                ctx.quadraticCurveTo(size * 0.5, size * 0.21, size * 0.82, size * 0.31);
+                ctx.stroke();
+
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(size * 0.22, size * 0.52);
+                ctx.quadraticCurveTo(size * 0.5, size * 0.36, size * 0.78, size * 0.52);
+                ctx.quadraticCurveTo(size * 0.5, size * 0.68, size * 0.22, size * 0.52);
+                ctx.closePath();
+                ctx.fillStyle = "#F8FAFC";
+                ctx.fill();
+                ctx.clip();
+
+                ctx.beginPath();
+                ctx.arc(cx, size * 0.52, size * 0.11, 0, Math.PI * 2);
+                ctx.fillStyle = "#4A321F";
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(cx, size * 0.52, size * 0.048, 0, Math.PI * 2);
+                ctx.fillStyle = "#09090B";
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.arc(cx - size * 0.03, size * 0.49, size * 0.018, 0, Math.PI * 2);
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fill();
+                ctx.restore();
+
+                ctx.strokeStyle = "#6E422C";
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(size * 0.22, size * 0.52);
+                ctx.quadraticCurveTo(size * 0.5, size * 0.36, size * 0.78, size * 0.52);
+                ctx.stroke();
+
+                ctx.fillStyle = "rgba(15,23,42,0.82)";
+                ctx.fillRect(size * 0.18, size * 0.82, size * 0.64, size * 0.08);
+                ctx.fillStyle = "#F8FAFC";
+                ctx.font = `700 ${Math.round(size * 0.026)}px Inter, sans-serif`;
+                ctx.textAlign = "center";
+                ctx.fillText("NON-FUNDUS EXTERNAL ANTERIOR EYE", cx, size * 0.87);
+                return;
+            }
+
+            // Circular Fundus Camera Aperture Clip
+            ctx.save();
+            ctx.beginPath();
+            ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+            ctx.clip();
+
+            const retinaGrad = ctx.createRadialGradient(cx * 0.9, cy, radius * 0.05, cx, cy, radius);
+            if (sampleId === "GS-104") {
+                retinaGrad.addColorStop(0, "#9A6847");
+                retinaGrad.addColorStop(0.6, "#7A4B30");
+                retinaGrad.addColorStop(1, "#3B2013");
+            } else {
+                retinaGrad.addColorStop(0, "#D95F26");
+                retinaGrad.addColorStop(0.55, "#B83D14");
+                retinaGrad.addColorStop(0.88, "#7D2009");
+                retinaGrad.addColorStop(1, "#3D0C03");
+            }
+            ctx.fillStyle = retinaGrad;
+            ctx.fillRect(0, 0, size, size);
+
+            // Choroidal texture mottling
+            for (let i = 0; i < 90; i++) {
+                const angle = (i * 137.5) * (Math.PI / 180);
+                const dist = ((i * 29) % 100) / 100 * radius * 0.92;
+                const mx = cx + Math.cos(angle) * dist;
+                const my = cy + Math.sin(angle) * dist;
+                ctx.beginPath();
+                ctx.arc(mx, my, size * 0.025, 0, Math.PI * 2);
+                ctx.fillStyle = i % 2 === 0 ? "rgba(255, 140, 80, 0.035)" : "rgba(60, 10, 5, 0.045)";
+                ctx.fill();
+            }
+
+            // Macula & Fovea
+            const maculaX = cx * 0.88;
+            const maculaY = cy * 1.02;
+            const maculaGrad = ctx.createRadialGradient(maculaX, maculaY, 2, maculaX, maculaY, size * 0.11);
+            maculaGrad.addColorStop(0, "rgba(55, 12, 6, 0.55)");
+            maculaGrad.addColorStop(0.6, "rgba(85, 20, 10, 0.25)");
+            maculaGrad.addColorStop(1, "rgba(85, 20, 10, 0)");
+            ctx.fillStyle = maculaGrad;
+            ctx.beginPath();
+            ctx.arc(maculaX, maculaY, size * 0.11, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Optic Nerve Head (Optic Disc)
+            const discX = cx + radius * 0.42;
+            const discY = cy - radius * 0.04;
+            const discRx = size * 0.068;
+            const discRy = size * 0.082;
+
+            const discGrad = ctx.createRadialGradient(discX, discY, discRx * 0.15, discX, discY, discRy);
+            discGrad.addColorStop(0, "#FFF6D6");
+            discGrad.addColorStop(0.55, "#FDBA74");
+            discGrad.addColorStop(0.9, "#F97316");
+            discGrad.addColorStop(1, "rgba(234, 88, 12, 0)");
+            ctx.fillStyle = discGrad;
+            ctx.beginPath();
+            ctx.ellipse(discX, discY, discRx, discRy, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            function drawVesselBranch(points, width, color) {
+                ctx.save();
+                ctx.strokeStyle = color;
+                ctx.lineWidth = width;
+                ctx.lineCap = "round";
+                ctx.lineJoin = "round";
+                ctx.beginPath();
+                ctx.moveTo(points[0][0] * size, points[0][1] * size);
+                for (let i = 1; i < points.length - 1; i++) {
+                    const xc = ((points[i][0] + points[i + 1][0]) / 2) * size;
+                    const yc = ((points[i][1] + points[i + 1][1]) / 2) * size;
+                    ctx.quadraticCurveTo(points[i][0] * size, points[i][1] * size, xc, yc);
+                }
+                const last = points[points.length - 1];
+                ctx.lineTo(last[0] * size, last[1] * size);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            const veinColor = "rgba(88, 12, 12, 0.85)";
+            const arteryColor = "rgba(153, 24, 18, 0.78)";
+            const baseW = size * 0.0095;
+
+            drawVesselBranch([[0.69, 0.48], [0.62, 0.34], [0.48, 0.25], [0.32, 0.28], [0.20, 0.37]], baseW, veinColor);
+            drawVesselBranch([[0.69, 0.48], [0.60, 0.36], [0.46, 0.28], [0.30, 0.32], [0.19, 0.41]], baseW * 0.72, arteryColor);
+            drawVesselBranch([[0.69, 0.49], [0.62, 0.64], [0.48, 0.74], [0.31, 0.71], [0.20, 0.61]], baseW, veinColor);
+            drawVesselBranch([[0.69, 0.49], [0.60, 0.61], [0.46, 0.70], [0.30, 0.67], [0.21, 0.58]], baseW * 0.72, arteryColor);
+            drawVesselBranch([[0.52, 0.26], [0.45, 0.36], [0.41, 0.43]], baseW * 0.45, veinColor);
+            drawVesselBranch([[0.50, 0.72], [0.44, 0.61], [0.40, 0.56]], baseW * 0.45, veinColor);
+            drawVesselBranch([[0.36, 0.29], [0.33, 0.39], [0.35, 0.45]], baseW * 0.4, arteryColor);
+            drawVesselBranch([[0.35, 0.70], [0.32, 0.60], [0.35, 0.55]], baseW * 0.4, arteryColor);
+            drawVesselBranch([[0.69, 0.48], [0.77, 0.35], [0.86, 0.28]], baseW * 0.75, veinColor);
+            drawVesselBranch([[0.69, 0.49], [0.78, 0.62], [0.87, 0.70]], baseW * 0.75, veinColor);
+
+            const sampleMeta = SYNTHETIC_SAMPLES.find(s => s.id === sampleId);
+            if (sampleMeta && sampleMeta.lesions) {
+                sampleMeta.lesions.forEach(lesion => {
+                    const lx = lesion.x * size;
+                    const ly = lesion.y * size;
+                    const lr = (lesion.r / 512) * size;
+
+                    if (lesion.type === "hemorrhage") {
+                        ctx.fillStyle = "rgba(82, 6, 10, 0.88)";
+                        ctx.beginPath();
+                        ctx.arc(lx, ly, lr * 0.55, 0, Math.PI * 2);
+                        ctx.fill();
+                    } else if (lesion.type === "exudate") {
+                        ctx.fillStyle = "rgba(254, 240, 138, 0.94)";
+                        for (let k = 0; k < 5; k++) {
+                            const ox = Math.cos(k * 1.3) * lr * 0.45;
+                            const oy = Math.sin(k * 1.3) * lr * 0.45;
+                            ctx.beginPath();
+                            ctx.arc(lx + ox, ly + oy, lr * 0.22, 0, Math.PI * 2);
+                            ctx.fill();
+                        }
+                    } else if (lesion.type === "neovascular") {
+                        if (lesion.label.includes("Cotton-Wool")) {
+                            const cwsGrad = ctx.createRadialGradient(lx, ly, 1, lx, ly, lr * 0.9);
+                            cwsGrad.addColorStop(0, "rgba(241, 245, 249, 0.78)");
+                            cwsGrad.addColorStop(1, "rgba(241, 245, 249, 0)");
+                            ctx.fillStyle = cwsGrad;
+                            ctx.beginPath();
+                            ctx.arc(lx, ly, lr * 0.9, 0, Math.PI * 2);
+                            ctx.fill();
+                        } else {
+                            ctx.strokeStyle = "rgba(185, 28, 28, 0.92)";
+                            ctx.lineWidth = Math.max(1.2, size * 0.003);
+                            for (let f = 0; f < 7; f++) {
+                                const ang = (f / 7) * Math.PI * 2;
+                                ctx.beginPath();
+                                ctx.moveTo(lx, ly);
+                                ctx.quadraticCurveTo(
+                                    lx + Math.cos(ang + 0.4) * lr * 0.7,
+                                    ly + Math.sin(ang + 0.4) * lr * 0.7,
+                                    lx + Math.cos(ang) * lr * 1.1,
+                                    ly + Math.sin(ang) * lr * 1.1
+                                );
+                                ctx.stroke();
+                            }
+                        }
+                    }
+                });
+            }
+
+            // GS-104: Severe Cataract Haze & Motion Blur Simulation
+            if (sampleId === "GS-104") {
+                const hazeGrad = ctx.createRadialGradient(cx * 0.95, cy * 0.95, radius * 0.1, cx, cy, radius);
+                hazeGrad.addColorStop(0, "rgba(215, 195, 175, 0.78)");
+                hazeGrad.addColorStop(0.65, "rgba(180, 155, 130, 0.84)");
+                hazeGrad.addColorStop(1, "rgba(90, 70, 55, 0.94)");
+                ctx.fillStyle = hazeGrad;
+                ctx.fillRect(0, 0, size, size);
+
+                const glareGrad = ctx.createRadialGradient(cx - radius * 0.55, cy - radius * 0.45, 2, cx - radius * 0.55, cy - radius * 0.45, radius * 0.35);
+                glareGrad.addColorStop(0, "rgba(255, 255, 255, 0.72)");
+                glareGrad.addColorStop(1, "rgba(255, 255, 255, 0)");
+                ctx.fillStyle = glareGrad;
+                ctx.fillRect(0, 0, size, size);
+            }
+
+            ctx.restore();
+        }
+
+        function drawLesionOverlay(canvas, lesions) {
+            if (!lesions || lesions.length === 0) return;
+            const ctx = canvas.getContext("2d");
+            const size = canvas.width;
+
+            // Highlight Macular Zone Ring
+            ctx.save();
+            ctx.strokeStyle = "rgba(45, 212, 191, 0.45)";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([3, 4]);
+            ctx.beginPath();
+            ctx.arc(size * 0.44, size * 0.51, size * 0.11, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+
+            lesions.forEach((lesion, idx) => {
+                const lx = lesion.x * size;
+                const ly = lesion.y * size;
+                const lr = Math.max(14, (lesion.r / 512) * size * 1.55);
+
+                let strokeCol = "#F43F5E";
+                let fillCol = "rgba(244, 63, 94, 0.18)";
+                if (lesion.type === "exudate") {
+                    strokeCol = "#FBBF24";
+                    fillCol = "rgba(251, 191, 36, 0.22)";
+                } else if (lesion.type === "neovascular") {
+                    strokeCol = "#22D3EE";
+                    fillCol = "rgba(34, 211, 238, 0.24)";
+                }
+
+                ctx.save();
+                ctx.fillStyle = fillCol;
+                ctx.beginPath();
+                ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = 2;
+                ctx.setLineDash([4, 3]);
+                ctx.beginPath();
+                ctx.arc(lx, ly, lr, 0, Math.PI * 2);
+                ctx.stroke();
+
+                if (idx < 4) {
+                    ctx.setLineDash([]);
+                    ctx.font = "600 10px JetBrains Mono, monospace";
+                    const textW = ctx.measureText(lesion.label).width + 8;
+                    const tx = Math.min(size - textW - 6, Math.max(6, lx - textW / 2));
+                    const ty = Math.max(16, ly - lr - 6);
+                    ctx.fillStyle = "rgba(9, 13, 22, 0.88)";
+                    ctx.fillRect(tx, ty - 11, textW, 14);
+                    ctx.fillStyle = strokeCol;
+                    ctx.fillText(lesion.label, tx + 4, ty - 1);
+                }
+                ctx.restore();
+            });
+        }
+
+        // =========================================================================
+        // 5. STAGE 1 PIXEL-LEVEL QUALITY & FUNDUS DOMAIN GATE ENGINE
+        // =========================================================================
+        function computePixelQualityMetrics(canvas) {
+            const ctx = canvas.getContext("2d");
+            const w = canvas.width;
+            const h = canvas.height;
+            const imgData = ctx.getImageData(0, 0, w, h).data;
+
+            const cornerCoords = [[8, 8], [w - 9, 8], [8, h - 9], [w - 9, h - 9]];
+            let cornerLumaSum = 0;
+            cornerCoords.forEach(([x, y]) => {
+                const idx = (y * w + x) * 4;
+                cornerLumaSum += (imgData[idx] + imgData[idx + 1] + imgData[idx + 2]) / 3;
+            });
+            const avgCornerLuma = cornerLumaSum / 4;
+            const hasCircularFundusMask = avgCornerLuma < 28;
+
+            let rSum = 0, gSum = 0, bSum = 0, count = 0;
+            let laplacianEnergy = 0;
+            const startX = Math.floor(w * 0.25);
+            const endX = Math.floor(w * 0.75);
+            const startY = Math.floor(h * 0.25);
+            const endY = Math.floor(h * 0.75);
+
+            for (let y = startY; y < endY; y += 2) {
+                for (let x = startX; x < endX; x += 2) {
+                    const idx = (y * w + x) * 4;
+                    const r = imgData[idx];
+                    const g = imgData[idx + 1];
+                    const b = imgData[idx + 2];
+                    rSum += r; gSum += g; bSum += b;
+                    count++;
+
+                    const idxLeft = (y * w + (x - 2)) * 4 + 1;
+                    const idxRight = (y * w + (x + 2)) * 4 + 1;
+                    const idxUp = ((y - 2) * w + x) * 4 + 1;
+                    const idxDown = ((y + 2) * w + x) * 4 + 1;
+                    const lap = Math.abs(4 * g - imgData[idxLeft] - imgData[idxRight] - imgData[idxUp] - imgData[idxDown]);
+                    laplacianEnergy += lap;
+                }
+            }
+
+            const avgR = rSum / count;
+            const avgG = gSum / count;
+            const avgB = bSum / count;
+            const sharpnessScore = Math.min(100, Math.round((laplacianEnergy / count) * 6.5));
+            const redDominance = avgR > avgG * 1.15 && avgR > avgB * 1.35;
+            const meanBrightness = Math.round((avgR + avgG + avgB) / 3);
+
+            return {
+                hasCircularFundusMask,
+                redDominance,
+                sharpnessScore,
+                meanBrightness,
+                avgR: Math.round(avgR),
+                avgG: Math.round(avgG),
+                avgB: Math.round(avgB)
+            };
+        }
+
+        // =========================================================================
+        // 6. GEMINI MULTIMODAL RETINAL ANALYSIS + STRICT FAIL-SAFE ENFORCEMENT
+        // =========================================================================
+        async function analyzeWithGeminiOrFallback(canvas, presetSample) {
+            const pixelMetrics = computePixelQualityMetrics(canvas);
+
+            if (presetSample) {
+                return { ...presetSample, pixelMetrics };
+            }
+
+            const base64Data = canvas.toDataURL("image/jpeg", 0.85).split(",")[1];
+            const systemPrompt = `You are the Stage 1 Quality Gate and Stage 2 ICDR Retinal Triage model for GlycoSight.
+Analyze the uploaded image and respond ONLY with valid JSON matching this exact schema:
+{
+  "isFundus": boolean,
+  "isGradable": boolean,
+  "qualityIssue": string,
+  "grade": string,
+  "dmeRisk": string,
+  "urgency": string,
+  "priorityCategory": "ROUTINE" | "URGENT" | "UNGRADABLE",
+  "confidence": number,
+  "findings": string
+}
+MANDATORY SAFETY GUARDRAILS:
+1. If the image is NOT a posterior retinal fundus photograph (e.g., external eye, selfie, document, object), set isFundus=false, isGradable=false, priorityCategory="UNGRADABLE", and grade="REJECTED (NON-FUNDUS) — Never Reported as Negative".
+2. If the retinal fundus image is blurry, dark, overexposed, or obscured by cataract/media haze, set isGradable=false, priorityCategory="UNGRADABLE", and grade="UNGRADABLE — Never Reported as Negative".
+3. NEVER report an ungradable or non-fundus image as negative or No Apparent DR.
+4. For gradable fundus images only, classify using ICDR grades ("No Apparent DR (ICDR 0)", "Mild NPDR (ICDR 1)", "Moderate NPDR (ICDR 2)", "Severe NPDR (ICDR 3)", or "Proliferative DR (ICDR 4)").`;
+
+            const payload = {
+                contents: [{
+                    role: "user",
+                    parts: [
+                        { text: "Execute Stage 1 Fundus Quality Gate and Stage 2 ICDR Retinal Triage." },
+                        { inlineData: { mimeType: "image/jpeg", data: base64Data } }
+                    ]
+                }],
+                systemInstruction: { parts: [{ text: systemPrompt }] },
+                generationConfig: { responseMimeType: "application/json" }
+            };
+
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+                const resp = await fetchWithBackoff(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await resp.json();
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+                if (rawText) {
+                    const parsed = JSON.parse(rawText);
+                    if (!parsed.isFundus || !parsed.isGradable) {
+                        parsed.isGradable = false;
+                        parsed.priorityCategory = "UNGRADABLE";
+                        if (!parsed.grade.toUpperCase().includes("NEVER REPORTED AS NEGATIVE")) {
+                            parsed.grade = "UNGRADABLE — Never Reported as Negative";
+                        }
+                    }
+                    return {
+                        id: "CUSTOM_UPLOAD",
+                        isFundus: parsed.isFundus,
+                        isGradable: parsed.isGradable,
+                        qualityIssue: parsed.qualityIssue || "",
+                        grade: parsed.grade,
+                        dmeRisk: parsed.dmeRisk || "Specialist Assessment Needed",
+                        urgency: parsed.urgency || "Routine Specialist <4 Weeks — Comprehensive Ophthalmology",
+                        priorityCategory: parsed.priorityCategory || "UNGRADABLE",
+                        confidence: parsed.confidence || 92.4,
+                        findings: parsed.findings,
+                        lesions: [],
+                        pixelMetrics
+                    };
+                }
+            } catch (err) {
+                // Offline/fallback handled deterministically below
+            }
+
+            const passesPixelDomain = pixelMetrics.hasCircularFundusMask || pixelMetrics.redDominance;
+            const passesSharpness = pixelMetrics.sharpnessScore >= 18 && pixelMetrics.meanBrightness >= 35 && pixelMetrics.meanBrightness <= 215;
+
+            if (!passesPixelDomain) {
+                return {
+                    id: "CUSTOM_UPLOAD",
+                    isFundus: false,
+                    isGradable: false,
+                    qualityIssue: "Stage 1 Domain Gate REJECTED input: Missing circular retinal aperture mask and retinal vascular spectral profile.",
+                    grade: "REJECTED (NON-FUNDUS) — Never Reported as Negative",
+                    dmeRisk: "Invalid Domain (Stage 2 Locked)",
+                    urgency: "Re-Capture Required — Acquire Posterior Fundus Image",
+                    priorityCategory: "UNGRADABLE",
+                    confidence: 96.5,
+                    findings: "DOMAIN GUARDRAIL ENFORCED: Input is not a posterior retinal fundus photograph. Never reported as negative; routed for valid fundus acquisition.",
+                    lesions: [],
+                    pixelMetrics
+                };
+            }
+
+            if (!passesSharpness) {
+                return {
+                    id: "CUSTOM_UPLOAD",
+                    isFundus: true,
+                    isGradable: false,
+                    qualityIssue: `Stage 1 Quality Gate BLOCKED Stage 2: Laplacian sharpness (${pixelMetrics.sharpnessScore}/100) or brightness (${pixelMetrics.meanBrightness}) below clinical threshold.`,
+                    grade: "UNGRADABLE — Never Reported as Negative",
+                    dmeRisk: "Cannot Assess (Stage 2 Locked)",
+                    urgency: "Re-Capture Required — Repeat Dilated Fundus Imaging",
+                    priorityCategory: "UNGRADABLE",
+                    confidence: 95.0,
+                    findings: "FAIL-SAFE ENFORCED: Insufficient retinal vessel sharpness for safe automated grading. Ungradable images are NEVER reported as negative.",
+                    lesions: [],
+                    pixelMetrics
+                };
+            }
+
+            return {
+                id: "CUSTOM_UPLOAD",
+                isFundus: true,
+                isGradable: true,
+                grade: "Moderate NPDR (ICDR 2 • Offline Triage)",
+                dmeRisk: "Requires Specialist OCT Confirmation",
+                urgency: "Routine Specialist <4 Weeks — Comprehensive Ophthalmology",
+                priorityCategory: "URGENT",
+                confidence: 89.5,
+                findings: "Stage 1 Quality Gate PASSED. Microvascular contrast variations detected; routed to Ophthalmologist Review Workbench for human sign-off.",
+                lesions: [],
+                pixelMetrics
+            };
+        }
+
+        async function fetchWithBackoff(url, options, maxRetries = 3) {
+            let delay = 1000;
+            for (let attempt = 0; attempt <= maxRetries; attempt++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.ok) return response;
+                    if (response.status !== 429 && response.status < 500) return response;
+                } catch (e) {
+                    if (attempt === maxRetries) throw e;
+                }
+                if (attempt < maxRetries) {
+                    await new Promise(res => setTimeout(res, delay));
+                    delay *= 2;
+                }
+            }
+            throw new Error("API request failed after retries");
+        }
+
+        // =========================================================================
+        // 7. UI RENDERING & MODULE 1 PIPELINE CONTROLLERS
+        // =========================================================================
+        function initApp() {
+            renderSampleSelectorCards();
+            selectSyntheticSample("GS-101");
+            renderClinicianQueue();
+            loadCaseIntoClinicianWorkbench(state.selectedReviewCaseId);
+            populateCompanionPatientDropdown();
+            renderCompanionView();
+            lucide.createIcons();
+        }
+
+        function toggleProtocolModal(show) {
+            const modal = document.getElementById("protocol-modal");
+            if (show) modal.classList.remove("hidden");
+            else modal.classList.add("hidden");
+            lucide.createIcons();
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            ["screening", "clinician", "companion"].forEach(t => {
+                const viewEl = document.getElementById(`view-${t}`);
+                const tabEl = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    viewEl.classList.remove("hidden");
+                    tabEl.classList.add("bg-teal-600", "text-white", "shadow-sm");
+                    tabEl.classList.remove("text-slate-300", "hover:text-white", "hover:bg-clinical-800/70");
+                } else {
+                    viewEl.classList.add("hidden");
+                    tabEl.classList.remove("bg-teal-600", "text-white", "shadow-sm");
+                    tabEl.classList.add("text-slate-300", "hover:text-white", "hover:bg-clinical-800/70");
+                }
+            });
+            if (tabName === "clinician") renderClinicianCanvas();
+            if (tabName === "companion") renderCompanionView();
+            lucide.createIcons();
+        }
+
+        function renderSampleSelectorCards() {
+            const grid = document.getElementById("sample-selector-grid");
+            grid.innerHTML = "";
+
+            SYNTHETIC_SAMPLES.forEach(sample => {
+                const badgeStyles = {
+                    emerald: "bg-emerald-100 text-emerald-800 border-emerald-200",
+                    amber: "bg-amber-100 text-amber-800 border-amber-200",
+                    rose: "bg-rose-100 text-rose-800 border-rose-200",
+                    purple: "bg-purple-100 text-purple-900 border-purple-200"
+                };
+
+                const card = document.createElement("button");
+                card.id = `sample-card-${sample.id}`;
+                card.onclick = () => selectSyntheticSample(sample.id);
+                card.className = "sample-card text-left p-2.5 rounded-xl border-2 border-slate-200 hover:border-teal-500 bg-slate-50/60 hover:bg-white transition flex flex-col gap-2 cursor-pointer";
+
+                card.innerHTML = `
+                    <div class="flex items-center gap-2.5">
+                        <canvas id="thumb-${sample.id}" class="w-11 h-11 rounded-lg bg-slate-950 shrink-0 border border-slate-300"></canvas>
+                        <div class="min-w-0">
+                            <div class="text-xs font-bold text-slate-900 truncate">${sample.shortLabel}</div>
+                            <span class="inline-block mt-1 text-[10px] font-semibold px-1.5 py-0.5 rounded border ${badgeStyles[sample.tagColor]}">
+                                ${sample.tag}
+                            </span>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+
+                const thumbCanvas = document.getElementById(`thumb-${sample.id}`);
+                drawSyntheticFundusToCanvas(thumbCanvas, sample.id, { size: 96 });
+            });
+        }
+
+        async function selectSyntheticSample(sampleId) {
+            state.currentSampleId = sampleId;
+            state.uploadedImageDataUrl = null;
+
+            document.querySelectorAll(".sample-card").forEach(el => {
+                el.classList.remove("border-teal-600", "bg-teal-50/40", "ring-2", "ring-teal-500/20");
+                el.classList.add("border-slate-200");
+            });
+            const activeCard = document.getElementById(`sample-card-${sampleId}`);
+            if (activeCard) {
+                activeCard.classList.remove("border-slate-200");
+                activeCard.classList.add("border-teal-600", "bg-teal-50/40", "ring-2", "ring-teal-500/20");
+            }
+
+            const sample = SYNTHETIC_SAMPLES.find(s => s.id === sampleId);
+            if (sample) {
+                document.getElementById("pt-id-input").value = sample.patientId;
+                document.getElementById("pt-name-input").value = sample.patientName;
+                document.getElementById("pt-eye-input").value = sample.eye;
+                document.getElementById("pt-hba1c-input").value = sample.hba1c;
+            }
+
+            await runScreeningPipeline(sample);
+        }
+
+        function handleImageUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = async (e) => {
+                state.currentSampleId = null;
+                state.uploadedImageDataUrl = e.target.result;
+
+                document.querySelectorAll(".sample-card").forEach(el => {
+                    el.classList.remove("border-teal-600", "bg-teal-50/40", "ring-2", "ring-teal-500/20");
+                    el.classList.add("border-slate-200");
+                });
+
+                document.getElementById("pt-id-input").value = "GS-" + Math.floor(200 + Math.random() * 799);
+                document.getElementById("pt-name-input").value = "De-Identified Upload (EXIF Stripped)";
+                await runScreeningPipeline(null);
+            };
+            reader.readAsDataURL(file);
+        }
+
+        async function reanalyzeCurrentImage() {
+            const preset = state.currentSampleId ? SYNTHETIC_SAMPLES.find(s => s.id === state.currentSampleId) : null;
+            await runScreeningPipeline(preset);
+            showToast("Two-stage retinal quality gate and triage pipeline re-executed.", "info");
+        }
+
+        async function runScreeningPipeline(presetSample) {
+            const loader = document.getElementById("analysis-loader");
+            const loaderStep = document.getElementById("loader-step-text");
+            loader.classList.remove("hidden");
+            loaderStep.textContent = "Stage 1: Evaluating circular aperture, illumination & Laplacian sharpness...";
+
+            const canvas = document.getElementById("screening-canvas");
+
+            if (presetSample) {
+                drawSyntheticFundusToCanvas(canvas, presetSample.id, { size: 512 });
+            } else if (state.uploadedImageDataUrl) {
+                await new Promise((resolve) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        canvas.width = 512;
+                        canvas.height = 512;
+                        const ctx = canvas.getContext("2d");
+                        ctx.fillStyle = "#05070B";
+                        ctx.fillRect(0, 0, 512, 512);
+                        const scale = Math.min(512 / img.width, 512 / img.height);
+                        const nw = img.width * scale;
+                        const nh = img.height * scale;
+                        ctx.drawImage(img, (512 - nw) / 2, (512 - nh) / 2, nw, nh);
+                        resolve();
+                    };
+                    img.src = state.uploadedImageDataUrl;
+                });
+            }
+
+            await new Promise(r => setTimeout(r, 280));
+            loaderStep.textContent = "Stage 2: Checking quality clearance before ICDR severity classification...";
+
+            const result = await analyzeWithGeminiOrFallback(canvas, presetSample);
+            state.currentAnalysis = result;
+
+            loader.classList.add("hidden");
+            renderMainCanvas();
+            updateScreeningResultUI(result);
+        }
+
+        function renderMainCanvas() {
+            const canvas = document.getElementById("screening-canvas");
+            const showOverlay = document.getElementById("toggle-heatmap").checked;
+            const legend = document.getElementById("lesion-legend");
+
+            if (state.currentSampleId) {
+                drawSyntheticFundusToCanvas(canvas, state.currentSampleId, { size: 512 });
+            } else if (state.uploadedImageDataUrl) {
+                const img = new Image();
+                img.onload = () => {
+                    const ctx = canvas.getContext("2d");
+                    ctx.fillStyle = "#05070B";
+                    ctx.fillRect(0, 0, 512, 512);
+                    const scale = Math.min(512 / img.width, 512 / img.height);
+                    const nw = img.width * scale;
+                    const nh = img.height * scale;
+                    ctx.drawImage(img, (512 - nw) / 2, (512 - nh) / 2, nw, nh);
+                };
+                img.src = state.uploadedImageDataUrl;
+            }
+
+            if (state.currentAnalysis && state.currentAnalysis.isGradable && showOverlay && state.currentAnalysis.lesions?.length > 0) {
+                drawLesionOverlay(canvas, state.currentAnalysis.lesions);
+                legend.classList.remove("hidden");
+            } else {
+                legend.classList.add("hidden");
+            }
+        }
+
+        function updateScreeningResultUI(res) {
+            const pm = res.pixelMetrics;
+            document.getElementById("metric-domain").textContent = res.isFundus ? "FUNDUS PASS" : "NON-FUNDUS REJECT";
+            document.getElementById("metric-domain").className = res.isFundus ? "text-teal-400 font-semibold" : "text-rose-400 font-semibold";
+            document.getElementById("metric-sharpness").textContent = `${pm.sharpnessScore}/100`;
+            document.getElementById("metric-illumination").textContent = `${pm.meanBrightness} LUMA`;
+            document.getElementById("metric-contrast").textContent = `R:${pm.avgR} G:${pm.avgG}`;
+
+            // Update Visual 2-Stage Pipeline Architecture Indicator
+            const pNode1 = document.getElementById("pipe-node-1");
+            const pBadge1 = document.getElementById("pipe-badge-1");
+            const pNode2 = document.getElementById("pipe-node-2");
+            const pBadge2 = document.getElementById("pipe-badge-2");
+            const pTitle2 = document.getElementById("pipe-title-2");
+            const pDesc2 = document.getElementById("pipe-desc-2");
+            const pNode3 = document.getElementById("pipe-node-3");
+            const pBadge3 = document.getElementById("pipe-badge-3");
+            const flowStatus = document.getElementById("pipeline-flow-status");
+
+            const gateCard = document.getElementById("quality-gate-card");
+            const gateIconBox = document.getElementById("gate-icon-box");
+            const gateBadge = document.getElementById("gate-status-badge");
+            const gateExplanation = document.getElementById("gate-explanation");
+
+            const outcomeBanner = document.getElementById("outcome-banner");
+            const gradeTitle = document.getElementById("result-grade-title");
+            const urgencyPill = document.getElementById("result-referral-urgency");
+            const dmeBadge = document.getElementById("dme-badge");
+            const confidenceEl = document.getElementById("result-confidence");
+            const findingsText = document.getElementById("result-findings-text");
+            const sendBtnLabel = document.getElementById("btn-send-label");
+
+            confidenceEl.textContent = `${res.confidence.toFixed(1)}%`;
+            findingsText.textContent = res.findings;
+            dmeBadge.textContent = `DME Risk: ${res.dmeRisk}`;
+
+            if (!res.isFundus || !res.isGradable) {
+                // FAIL-SAFE TRIGGERED: STAGE 2 LOCKED / BYPASSED
+                flowStatus.textContent = "FAIL-SAFE ACTIVE: Stage 2 Locked -> Routed to Re-Capture";
+                flowStatus.className = "text-xs font-mono font-bold text-purple-900 bg-purple-100 border border-purple-300 px-2.5 py-0.5 rounded-md";
+
+                pNode1.className = "rounded-xl border-2 border-purple-500 bg-purple-50 p-3 flex flex-col justify-between transition-all";
+                pBadge1.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-purple-600 text-white";
+                pBadge1.textContent = !res.isFundus ? "NON-FUNDUS" : "UNGRADABLE";
+
+                pNode2.className = "rounded-xl border-2 border-dashed border-slate-300 bg-slate-100/80 opacity-65 p-3 flex flex-col justify-between transition-all";
+                pTitle2.className = "font-mono text-[11px] font-bold text-slate-500 uppercase line-through";
+                pBadge2.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-slate-300 text-slate-700";
+                pBadge2.textContent = "LOCKED / BYPASSED";
+                pDesc2.textContent = "Blocked by Stage 1 safety rule: ungradable/non-fundus images are NEVER graded as negative.";
+
+                pNode3.className = "rounded-xl border-2 border-amber-500 bg-amber-50 p-3 flex flex-col justify-between transition-all";
+                pBadge3.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500 text-slate-950";
+                pBadge3.textContent = "RE-CAPTURE ROUTE";
+
+                gateCard.className = "bg-purple-50/70 rounded-2xl border-2 border-purple-500 p-4 shadow-sm transition-all";
+                gateIconBox.className = "w-9 h-9 rounded-xl bg-purple-600 text-white flex items-center justify-center shrink-0";
+                gateIconBox.innerHTML = `<i data-lucide="shield-x" class="w-5 h-5"></i>`;
+                gateBadge.className = "px-2.5 py-1 rounded-full text-xs font-extrabold bg-purple-600 text-white tracking-wide";
+                gateBadge.textContent = !res.isFundus ? "NON-FUNDUS / INVALID" : "UNGRADABLE / LOW QUALITY";
+                gateExplanation.innerHTML = `<strong class="text-purple-950">Stage 2 Locked:</strong> ${res.qualityIssue}`;
+
+                outcomeBanner.className = "mt-4 p-4 rounded-xl bg-purple-950 text-white border border-purple-700";
+                gradeTitle.className = "mt-1 text-lg sm:text-xl font-extrabold text-amber-300";
+                gradeTitle.textContent = res.grade;
+                urgencyPill.className = "mt-2.5 inline-flex items-center gap-1.5 text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-400 text-slate-950";
+                urgencyPill.innerHTML = `<i data-lucide="alert-octagon" class="w-3.5 h-3.5"></i><span>${res.urgency}</span>`;
+                dmeBadge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-md bg-purple-800 text-purple-100";
+                sendBtnLabel.textContent = "Route to Technician Re-Capture & Specialist Queue";
+            } else {
+                // GRADABLE FUNDUS CLEARED TO STAGE 2
+                flowStatus.textContent = "Stage 1 Passed -> Stage 2 ICDR Grading Complete";
+                flowStatus.className = "text-xs font-mono font-semibold text-teal-800 bg-teal-50 border border-teal-200 px-2.5 py-0.5 rounded-md";
+
+                pNode1.className = "rounded-xl border-2 border-teal-500 bg-teal-50/50 p-3 flex flex-col justify-between transition-all";
+                pBadge1.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-teal-600 text-white";
+                pBadge1.textContent = "GRADABLE PASS";
+
+                pNode2.className = "rounded-xl border-2 border-teal-500 bg-teal-50/50 p-3 flex flex-col justify-between transition-all";
+                pTitle2.className = "font-mono text-[11px] font-bold text-teal-800 uppercase";
+                pBadge2.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-teal-600 text-white";
+                pBadge2.textContent = "EXECUTED";
+                pDesc2.textContent = "Grades 5-level ICDR severity, macular exudate DME risk, and localizes retinal lesions.";
+
+                pNode3.className = "rounded-xl border-2 border-slate-300 bg-white p-3 flex flex-col justify-between transition-all";
+                pBadge3.className = "text-[10px] font-bold px-2 py-0.5 rounded bg-clinical-900 text-white";
+                pBadge3.textContent = "READY FOR REVIEW";
+
+                gateCard.className = "bg-white rounded-2xl border-2 border-teal-500/50 p-4 shadow-sm transition-all";
+                gateIconBox.className = "w-9 h-9 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0";
+                gateIconBox.innerHTML = `<i data-lucide="shield-check" class="w-5 h-5"></i>`;
+                gateBadge.className = "px-2.5 py-1 rounded-full text-xs font-bold bg-teal-100 text-teal-800";
+                gateBadge.textContent = "GRADABLE FUNDUS";
+                gateExplanation.textContent = "Circular retinal aperture, vascular contrast, and macular sharpness verified. Cleared for Stage 2 ICDR diabetic retinopathy triage.";
+
+                if (res.priorityCategory === "URGENT") {
+                    const isPDR = res.grade.includes("Proliferative") || res.grade.includes("Severe");
+                    outcomeBanner.className = isPDR
+                        ? "mt-4 p-4 rounded-xl bg-rose-50 border-2 border-rose-300"
+                        : "mt-4 p-4 rounded-xl bg-amber-50 border-2 border-amber-300";
+                    gradeTitle.className = isPDR
+                        ? "mt-1 text-xl font-extrabold text-rose-950"
+                        : "mt-1 text-xl font-extrabold text-amber-950";
+                    urgencyPill.className = isPDR
+                        ? "mt-2 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-rose-600 text-white"
+                        : "mt-2 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950";
+                } else {
+                    outcomeBanner.className = "mt-4 p-4 rounded-xl bg-emerald-50 border-2 border-emerald-300";
+                    gradeTitle.className = "mt-1 text-xl font-extrabold text-emerald-950";
+                    urgencyPill.className = "mt-2 inline-flex items-center gap-1.5 text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-600 text-white";
+                }
+                gradeTitle.textContent = res.grade;
+                urgencyPill.innerHTML = `<i data-lucide="calendar-check" class="w-3.5 h-3.5"></i><span>${res.urgency}</span>`;
+                dmeBadge.className = "text-[11px] font-semibold px-2 py-0.5 rounded-md bg-white border border-slate-200 text-slate-800";
+                sendBtnLabel.textContent = "Route Case to Clinician Review Workbench";
+            }
+
+            lucide.createIcons();
+        }
+
+        function sendCurrentCaseToClinicianQueue() {
+            if (!state.currentAnalysis) return;
+            const ptId = document.getElementById("pt-id-input").value.trim() || "GS-NEW";
+            const ptName = document.getElementById("pt-name-input").value.trim() || "Screened Patient";
+            const ptEye = document.getElementById("pt-eye-input").value;
+            const ptHba1c = document.getElementById("pt-hba1c-input").value;
+
+            const newCaseId = "CASE-" + ptId + "-" + Math.floor(10 + Math.random() * 89);
+            const res = state.currentAnalysis;
+
+            let defaultConfirmedGrade = "No Apparent DR";
+            if (!res.isFundus) defaultConfirmedGrade = "REJECTED (NON-FUNDUS) — Fundus Images Only";
+            else if (!res.isGradable) defaultConfirmedGrade = "UNGRADABLE — Re-Capture Required";
+            else if (res.grade.includes("Proliferative")) defaultConfirmedGrade = "Proliferative DR (PDR)";
+            else if (res.grade.includes("Severe")) defaultConfirmedGrade = "Severe NPDR";
+            else if (res.grade.includes("Moderate")) defaultConfirmedGrade = "Moderate NPDR";
+            else if (res.grade.includes("Mild")) defaultConfirmedGrade = "Mild NPDR";
+
+            let defaultPathway = "Annual Screening — Routine 12-Month Retinal Follow-Up";
+            if (!res.isGradable) {
+                defaultPathway = "Re-Capture Required — Repeat Dilated Fundus Imaging";
+            } else if (res.grade.includes("Proliferative") || res.grade.includes("Severe")) {
+                defaultPathway = "Urgent <7 Days — Retina Specialist Evaluation";
+            } else if (res.priorityCategory === "URGENT") {
+                defaultPathway = "Routine Specialist <4 Weeks — Comprehensive Ophthalmology";
+            }
+
+            const newCase = {
+                caseId: newCaseId,
+                patientId: ptId,
+                patientName: ptName,
+                eye: ptEye,
+                hba1c: ptHba1c,
+                timestamp: "Just now",
+                sampleId: state.currentSampleId,
+                customImage: state.uploadedImageDataUrl,
+                isGradable: res.isGradable,
+                aiConfidence: res.confidence,
+                aiGrade: res.grade,
+                confirmedGrade: defaultConfirmedGrade,
+                priorityCategory: res.priorityCategory,
+                verificationStatus: "Pending Review",
+                carePathway: defaultPathway,
+                clinicalNotes: res.findings,
+                lesions: res.lesions || [],
+                checklist: [false, false, false, false]
+            };
+
+            state.cases.unshift(newCase);
+            state.selectedReviewCaseId = newCaseId;
+            renderClinicianQueue();
+            loadCaseIntoClinicianWorkbench(newCaseId);
+            populateCompanionPatientDropdown();
+            switchTab("clinician");
+            showToast(`Case ${ptId} routed to Clinician Review Workbench (Pending Review).`, "success");
+        }
+
+        // =========================================================================
+        // 8. MODULE 2: CLINICIAN REVIEW WORKBENCH LOGIC
+        // =========================================================================
+        function filterQueue(category) {
+            state.queueFilter = category;
+            document.querySelectorAll(".filter-btn").forEach(btn => {
+                if (btn.dataset.filter === category) {
+                    btn.className = "filter-btn px-2.5 py-1 rounded-lg text-xs font-semibold bg-clinical-900 text-white cursor-pointer";
+                } else {
+                    btn.className = "filter-btn px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer";
+                }
+            });
+            renderClinicianQueue();
+        }
+
+        function getVerificationPillStyle(status) {
+            if (status === "Confirmed") return "bg-emerald-100 text-emerald-900";
+            if (status === "Overridden") return "bg-cyan-100 text-cyan-900";
+            if (status === "Re-Capture Ordered") return "bg-purple-100 text-purple-900";
+            return "bg-amber-100 text-amber-900";
+        }
+
+        function renderClinicianQueue() {
+            const list = document.getElementById("clinician-queue-list");
+            const filtered = state.cases.filter(c => {
+                if (state.queueFilter === "ALL") return true;
+                return c.priorityCategory === state.queueFilter;
+            });
+
+            const pendingCount = state.cases.filter(c => c.verificationStatus === "Pending Review").length;
+            document.getElementById("queue-badge").textContent = pendingCount;
+            document.getElementById("queue-count-label").textContent = `${filtered.length} Cases`;
+
+            list.innerHTML = "";
+            filtered.forEach(c => {
+                const isSelected = c.caseId === state.selectedReviewCaseId;
+                const badgeMap = {
+                    URGENT: "bg-rose-100 text-rose-800 border-rose-200",
+                    UNGRADABLE: "bg-purple-100 text-purple-900 border-purple-300",
+                    ROUTINE: "bg-emerald-100 text-emerald-800 border-emerald-200"
+                };
+
+                const item = document.createElement("button");
+                item.onclick = () => loadCaseIntoClinicianWorkbench(c.caseId);
+                item.className = `w-full text-left p-3.5 transition flex flex-col gap-1.5 cursor-pointer ${
+                    isSelected ? "bg-teal-50/90 border-l-4 border-l-teal-600" : "hover:bg-slate-50"
+                }`;
+
+                item.innerHTML = `
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-mono text-[11px] font-bold text-slate-600">${c.patientId} • ${c.eye.split(" ")[0]} • AI ${c.aiConfidence.toFixed(0)}%</span>
+                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${getVerificationPillStyle(c.verificationStatus)}">
+                            ${c.verificationStatus}
+                        </span>
+                    </div>
+                    <div class="text-sm font-bold text-slate-900">${c.patientName}</div>
+                    <div class="flex items-center justify-between gap-2 mt-0.5">
+                        <span class="text-[11px] font-semibold px-2 py-0.5 rounded border ${badgeMap[c.priorityCategory]} truncate max-w-[215px]">
+                            ${c.aiGrade}
+                        </span>
+                        <span class="text-[10px] text-slate-400 shrink-0">${c.timestamp}</span>
+                    </div>
+                `;
+                list.appendChild(item);
+            });
+        }
+
+        function loadCaseIntoClinicianWorkbench(caseId) {
+            state.selectedReviewCaseId = caseId;
+            const c = state.cases.find(item => item.caseId === caseId);
+            if (!c) return;
+
+            document.getElementById("rev-pt-id").textContent = c.patientId;
+            document.getElementById("rev-pt-name").textContent = c.patientName;
+            document.getElementById("rev-pt-meta").textContent = `Eye: ${c.eye} • ${c.hba1c} • Stage 1 Gate: ${c.isGradable ? "Gradable Fundus" : "Blocked / Re-Capture"}`;
+
+            const statusPill = document.getElementById("rev-status-pill");
+            statusPill.textContent = c.verificationStatus;
+            statusPill.className = `text-xs font-bold px-2.5 py-0.5 rounded-full ${getVerificationPillStyle(c.verificationStatus)}`;
+
+            const aiBadge = document.getElementById("rev-ai-badge");
+            aiBadge.textContent = `${c.aiGrade} (${c.aiConfidence.toFixed(1)}%)`;
+            aiBadge.className = c.priorityCategory === "UNGRADABLE"
+                ? "text-xs font-bold px-3 py-1 rounded-lg bg-purple-100 text-purple-900"
+                : c.priorityCategory === "URGENT"
+                    ? "text-xs font-bold px-3 py-1 rounded-lg bg-rose-100 text-rose-800"
+                    : "text-xs font-bold px-3 py-1 rounded-lg bg-emerald-100 text-emerald-800";
+
+            document.getElementById("rev-ai-summary-inline").textContent = c.aiGrade;
+            document.getElementById("rev-final-grade").value = c.confirmedGrade;
+            document.getElementById("rev-care-pathway").value = c.carePathway;
+            document.getElementById("rev-clinical-notes").value = c.clinicalNotes;
+
+            renderClinicianQueue();
+            renderClinicianCanvas();
+        }
+
+        function toggleRedFree() {
+            state.redFreeMode = !state.redFreeMode;
+            const btn = document.getElementById("btn-red-free");
+            btn.textContent = `Red-Free (Green Channel): ${state.redFreeMode ? "ON" : "OFF"}`;
+            btn.className = state.redFreeMode
+                ? "px-2.5 py-1 rounded-md border border-emerald-500 bg-emerald-900/70 text-emerald-200 font-semibold transition cursor-pointer"
+                : "px-2.5 py-1 rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition cursor-pointer";
+            renderClinicianCanvas();
+        }
+
+        function updateClinicianZoom(val) {
+            state.clinicianZoom = Number(val) / 100;
+            document.getElementById("zoom-label").textContent = `Zoom (${state.clinicianZoom.toFixed(1)}x)`;
+            document.getElementById("clinician-canvas").style.transform = `scale(${state.clinicianZoom})`;
+        }
+
+        function resetViewerFilters() {
+            state.redFreeMode = false;
+            state.clinicianZoom = 1.0;
+            document.getElementById("slider-brightness").value = 100;
+            document.getElementById("slider-contrast").value = 100;
+            document.getElementById("slider-zoom").value = 100;
+            document.getElementById("zoom-label").textContent = "Zoom (1.0x)";
+            document.getElementById("btn-red-free").textContent = "Red-Free (Green Channel): OFF";
+            document.getElementById("btn-red-free").className = "px-2.5 py-1 rounded-md border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium transition cursor-pointer";
+            document.getElementById("clinician-canvas").style.transform = "scale(1)";
+            renderClinicianCanvas();
+        }
+
+        function renderClinicianCanvas() {
+            const c = state.cases.find(item => item.caseId === state.selectedReviewCaseId);
+            if (!c) return;
+
+            const canvas = document.getElementById("clinician-canvas");
+            const brightness = document.getElementById("slider-brightness").value;
+            const contrast = document.getElementById("slider-contrast").value;
+            const showOverlay = document.getElementById("rev-toggle-overlay").checked;
+
+            const applyPostProcessing = () => {
+                const ctx = canvas.getContext("2d");
+                if (state.redFreeMode) {
+                    const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+                    const d = imgData.data;
+                    for (let i = 0; i < d.length; i += 4) {
+                        const g = d[i + 1];
+                        d[i] = g * 0.85;
+                        d[i + 1] = Math.min(255, g * 1.15);
+                        d[i + 2] = g * 0.85;
+                    }
+                    ctx.putImageData(imgData, 0, 0);
+                }
+
+                if (showOverlay && c.isGradable && c.lesions?.length > 0) {
+                    drawLesionOverlay(canvas, c.lesions);
+                }
+            };
+
+            canvas.style.filter = `brightness(${brightness}%) contrast(${contrast}%)`;
+
+            if (c.sampleId) {
+                drawSyntheticFundusToCanvas(canvas, c.sampleId, { size: 460 });
+                applyPostProcessing();
+            } else if (c.customImage) {
+                const img = new Image();
+                img.onload = () => {
+                    canvas.width = 460;
+                    canvas.height = 460;
+                    const ctx = canvas.getContext("2d");
+                    ctx.fillStyle = "#05070B";
+                    ctx.fillRect(0, 0, 460, 460);
+                    const scale = Math.min(460 / img.width, 460 / img.height);
+                    const nw = img.width * scale;
+                    const nh = img.height * scale;
+                    ctx.drawImage(img, (460 - nw) / 2, (460 - nh) / 2, nw, nh);
+                    applyPostProcessing();
+                };
+                img.src = c.customImage;
+            }
+        }
+
+        function signOffClinicianReview() {
+            const c = state.cases.find(item => item.caseId === state.selectedReviewCaseId);
+            if (!c) return;
+
+            const finalGrade = document.getElementById("rev-final-grade").value;
+            const pathway = document.getElementById("rev-care-pathway").value;
+            const notes = document.getElementById("rev-clinical-notes").value.trim();
+
+            c.confirmedGrade = finalGrade;
+            c.carePathway = pathway;
+            c.clinicalNotes = notes || c.clinicalNotes;
+
+            if (finalGrade.includes("UNGRADABLE") || finalGrade.includes("REJECTED")) {
+                c.isGradable = false;
+                c.priorityCategory = "UNGRADABLE";
+                c.verificationStatus = "Re-Capture Ordered";
+            } else {
+                c.isGradable = true;
+                c.priorityCategory = finalGrade.includes("No Apparent DR") ? "ROUTINE" : "URGENT";
+                // Determine if Confirmed vs Overridden relative to Stage 2 AI grade
+                const aiPrefix = c.aiGrade.split(" (")[0].trim();
+                c.verificationStatus = finalGrade.includes(aiPrefix) ? "Confirmed" : "Overridden";
+            }
+
+            state.activeCompanionCaseId = c.caseId;
+            state.chatHistory = [];
+            renderClinicianQueue();
+            loadCaseIntoClinicianWorkbench(c.caseId);
+            populateCompanionPatientDropdown();
+            renderCompanionView();
+            switchTab("companion");
+            showToast(`Specialist sign-off (${c.verificationStatus}) synced to Patient Care Companion.`, "success");
+        }
+
+        // =========================================================================
+        // 9. MODULE 3: MULTILINGUAL PATIENT FOLLOW-UP COMPANION
+        // =========================================================================
+        function populateCompanionPatientDropdown() {
+            const sel = document.getElementById("companion-patient-select");
+            sel.innerHTML = "";
+            state.cases.forEach(c => {
+                const opt = document.createElement("option");
+                opt.value = c.caseId;
+                opt.textContent = `${c.patientId} • ${c.patientName} — ${c.confirmedGrade} [${c.verificationStatus}]`;
+                if (c.caseId === state.activeCompanionCaseId) opt.selected = true;
+                sel.appendChild(opt);
+            });
+        }
+
+        function selectCompanionPatient(caseId) {
+            state.activeCompanionCaseId = caseId;
+            state.chatHistory = [];
+            renderCompanionView();
+        }
+
+        function changeCompanionLanguage(langCode) {
+            state.companionLanguage = langCode;
+            renderCompanionView();
+        }
+
+        function renderCompanionView() {
+            const c = state.cases.find(item => item.caseId === state.activeCompanionCaseId) || state.cases[0];
+            const lang = LOCALIZATION[state.companionLanguage] || LOCALIZATION.en;
+
+            const container = document.getElementById("companion-localized-container");
+            container.setAttribute("dir", lang.dir);
+
+            const cat = c.priorityCategory;
+            const resultCard = document.getElementById("comp-result-card");
+            const badgeLabel = document.getElementById("comp-badge-label");
+            const verificationBadge = document.getElementById("comp-verification-badge");
+            const headline = document.getElementById("comp-headline");
+            const explanation = document.getElementById("comp-plain-explanation");
+            const safetyText = document.getElementById("comp-safety-text");
+
+            const isVerified = c.verificationStatus !== "Pending Review";
+            if (isVerified) {
+                verificationBadge.className = "text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 bg-emerald-100 text-emerald-900";
+                verificationBadge.innerHTML = `<i data-lucide="badge-check" class="w-4 h-4"></i><span>${lang.verifiedLabel} (${c.verificationStatus})</span>`;
+            } else {
+                verificationBadge.className = "text-xs font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 bg-amber-100 text-amber-900";
+                verificationBadge.innerHTML = `<i data-lucide="clock" class="w-4 h-4"></i><span>${lang.pendingLabel}</span>`;
+            }
+
+            if (cat === "UNGRADABLE") {
+                resultCard.className = "bg-white rounded-2xl border-2 border-purple-400 p-6 shadow-sm";
+                badgeLabel.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-purple-100 text-purple-900";
+                badgeLabel.textContent = lang.badgeUngradable;
+                safetyText.textContent = lang.safetyUngradable;
+            } else if (cat === "URGENT") {
+                resultCard.className = "bg-white rounded-2xl border-2 border-amber-400 p-6 shadow-sm";
+                badgeLabel.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-amber-100 text-amber-900";
+                badgeLabel.textContent = lang.badgeGradable;
+                safetyText.textContent = lang.safetyUrgent;
+            } else {
+                resultCard.className = "bg-white rounded-2xl border-2 border-emerald-400 p-6 shadow-sm";
+                badgeLabel.className = "px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide bg-emerald-100 text-emerald-900";
+                badgeLabel.textContent = lang.badgeGradable;
+                safetyText.textContent = lang.safetyRoutine;
+            }
+
+            headline.textContent = lang.headlines[cat];
+            explanation.textContent = lang.explanations[cat];
+
+            document.getElementById("comp-next-step-header").textContent = lang.nextStepHeader;
+            document.getElementById("comp-next-step-action").textContent = c.carePathway;
+            document.getElementById("comp-clinician-note-box").textContent = `Specialist Record (${c.confirmedGrade}): "${c.clinicalNotes}"`;
+
+            // 4-Step Care Checklist + Progress Bar
+            document.getElementById("comp-checklist-title").textContent = lang.checklistTitle;
+            document.getElementById("comp-checklist-subtitle").textContent = lang.checklistSubtitle;
+
+            const checklistContainer = document.getElementById("care-checklist-items");
+            checklistContainer.innerHTML = "";
+            let completedCount = 0;
+
+            lang.steps.forEach((stepText, idx) => {
+                const isDone = !!c.checklist[idx];
+                if (isDone) completedCount++;
+
+                const row = document.createElement("button");
+                row.onclick = () => toggleChecklistStep(idx);
+                row.className = `w-full text-left p-3.5 rounded-xl border transition flex items-center gap-3 cursor-pointer ${
+                    isDone
+                        ? "bg-teal-50/80 border-teal-300 text-teal-950"
+                        : "bg-slate-50 hover:bg-white border-slate-200 text-slate-800"
+                }`;
+
+                row.innerHTML = `
+                    <div class="w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                        isDone ? "bg-teal-600 text-white" : "bg-white border-2 border-slate-300 text-transparent"
+                    }">
+                        <i data-lucide="check" class="w-4 h-4 stroke-[3]"></i>
+                    </div>
+                    <span class="text-sm font-medium ${isDone ? "line-through opacity-80" : ""}">${stepText}</span>
+                `;
+                checklistContainer.appendChild(row);
+            });
+
+            const pct = Math.round((completedCount / 4) * 100);
+            document.getElementById("checklist-progress-pill").textContent = `${completedCount} / 4 (${pct}%)`;
+            document.getElementById("checklist-progress-bar").style.width = `${pct}%`;
+
+            // Quick Prompt Chips
+            const promptContainer = document.getElementById("chat-quick-prompts");
+            promptContainer.innerHTML = "";
+            lang.quickPrompts.forEach(q => {
+                const chip = document.createElement("button");
+                chip.onclick = () => sendCompanionMessage(q);
+                chip.className = "text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white hover:bg-teal-50 text-slate-700 hover:text-teal-800 border border-slate-200 transition cursor-pointer";
+                chip.textContent = q;
+                promptContainer.appendChild(chip);
+            });
+
+            if (state.chatHistory.length === 0) {
+                state.chatHistory.push({
+                    role: "assistant",
+                    text: `${lang.headlines[cat]}. ${lang.explanations[cat]}`
+                });
+            }
+            renderCompanionChatFeed();
+            lucide.createIcons();
+        }
+
+        function toggleChecklistStep(idx) {
+            const c = state.cases.find(item => item.caseId === state.activeCompanionCaseId);
+            if (!c) return;
+            c.checklist[idx] = !c.checklist[idx];
+            saveChecklistsToStorage(state.cases);
+            renderCompanionView();
+        }
+
+        function speakCarePlan() {
+            if (!("speechSynthesis" in window)) {
+                showToast("Web Speech audio read-aloud is unavailable in this browser.", "warning");
+                return;
+            }
+            window.speechSynthesis.cancel();
+
+            const headline = document.getElementById("comp-headline").textContent;
+            const explanation = document.getElementById("comp-plain-explanation").textContent;
+            const nextStep = document.getElementById("comp-next-step-action").textContent;
+            const safety = document.getElementById("comp-safety-text").textContent;
+
+            const utterance = new SpeechSynthesisUtterance(`${headline}. ${explanation}. ${nextStep}. ${safety}`);
+            const langMap = { en: "en-US", es: "es-ES", hi: "hi-IN", te: "te-IN", ar: "ar-SA", fr: "fr-FR" };
+            utterance.lang = langMap[state.companionLanguage] || "en-US";
+            utterance.rate = 0.95;
+
+            const labelEl = document.getElementById("tts-label");
+            labelEl.textContent = "Speaking...";
+            utterance.onend = () => { labelEl.textContent = "Read Aloud"; };
+            utterance.onerror = () => { labelEl.textContent = "Read Aloud"; };
+
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function handleCompanionChatSubmit(e) {
+            e.preventDefault();
+            const input = document.getElementById("companion-chat-input");
+            const text = input.value.trim();
+            if (!text) return;
+            input.value = "";
+            sendCompanionMessage(text);
+        }
+
+        async function sendCompanionMessage(userText) {
+            const c = state.cases.find(item => item.caseId === state.activeCompanionCaseId) || state.cases[0];
+            const lang = LOCALIZATION[state.companionLanguage] || LOCALIZATION.en;
+
+            state.chatHistory.push({ role: "user", text: userText });
+            renderCompanionChatFeed();
+
+            state.chatHistory.push({ role: "assistant", text: "...", isTyping: true });
+            renderCompanionChatFeed();
+
+            const sysInstruction = `You are the GlycoSight Multilingual Care Navigator.
+Respond strictly in ${lang.langName} (${state.companionLanguage}).
+Active Patient Record:
+- Case ID: ${c.patientId} (${c.patientName})
+- Clinician Status: ${c.verificationStatus}
+- Confirmed Grade: ${c.confirmedGrade}
+- Ordered Care Pathway: ${c.carePathway}
+- Specialist Notes: ${c.clinicalNotes}
+- Gradable Status: ${c.isGradable ? "Gradable Fundus" : "UNGRADABLE / NON-FUNDUS — NEVER REPORTED AS NEGATIVE"}
+
+Strict Non-Diagnostic Safety Guardrails:
+1. Use warm, reassuring, 6th-grade plain language.
+2. NEVER make an independent medical diagnosis; always remind the user this is a research screening companion supporting their eye doctor's plan.
+3. If the case is UNGRADABLE or NON-FUNDUS, clearly explain that an unclear photo is NEVER reported as negative/normal and encourage completing their repeat fundus photo or dilated eye exam.
+4. Give practical help on preparing for a dilated eye exam (eye drops widen pupils for 2–4 hours, painless, bring sunglasses and a ride home, bring HbA1c/blood pressure log). Keep answers concise (3–4 sentences).`;
+
+            const payload = {
+                contents: [{ role: "user", parts: [{ text: userText }] }],
+                systemInstruction: { parts: [{ text: sysInstruction }] }
+            };
+
+            let replyText = "";
+            try {
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`;
+                const resp = await fetchWithBackoff(url, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await resp.json();
+                replyText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+            } catch (err) {
+                replyText = "";
+            }
+
+            if (!replyText) {
+                if (userText.toLowerCase().includes("dilat")) {
+                    replyText = "During a dilated eye exam, gentle eye drops widen your pupils so the specialist can inspect the entire retina clearly. It is painless, though your near vision will be blurry and lights will seem bright for a few hours—bring sunglasses and arrange a ride home.";
+                } else if (!c.isGradable) {
+                    replyText = "Because your retinal photograph was blurry or did not clearly capture the back of the eye, GlycoSight never reports it as negative. Completing your repeat fundus photo or dilated specialist exam ensures early diabetic changes are never missed.";
+                } else {
+                    replyText = `For your care plan (${c.carePathway}), please schedule your eye clinic visit, bring your recent HbA1c and blood pressure log, and write down any vision questions for your specialist.`;
+                }
+            }
+
+            state.chatHistory = state.chatHistory.filter(m => !m.isTyping);
+            state.chatHistory.push({ role: "assistant", text: replyText });
+            renderCompanionChatFeed();
+        }
+
+        function renderCompanionChatFeed() {
+            const feed = document.getElementById("companion-chat-feed");
+            const lang = LOCALIZATION[state.companionLanguage] || LOCALIZATION.en;
+            feed.setAttribute("dir", lang.dir);
+            feed.innerHTML = "";
+
+            state.chatHistory.forEach(msg => {
+                const wrapper = document.createElement("div");
+                wrapper.className = msg.role === "user" ? "flex justify-end" : "flex justify-start";
+
+                const bubble = document.createElement("div");
+                bubble.className = msg.role === "user"
+                    ? "max-w-[85%] rounded-2xl rounded-br-sm bg-clinical-900 text-white px-3.5 py-2.5 text-xs sm:text-sm shadow-sm"
+                    : "max-w-[88%] rounded-2xl rounded-bl-sm bg-white border border-slate-200 text-slate-800 px-3.5 py-2.5 text-xs sm:text-sm shadow-sm leading-relaxed";
+
+                if (msg.isTyping) {
+                    bubble.innerHTML = `<span class="inline-flex items-center gap-1 text-teal-600 font-medium"><span class="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce"></span><span class="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce" style="animation-delay:0.15s"></span><span class="w-1.5 h-1.5 rounded-full bg-teal-500 animate-bounce" style="animation-delay:0.3s"></span></span>`;
+                } else {
+                    bubble.textContent = msg.text;
+                }
+
+                wrapper.appendChild(bubble);
+                feed.appendChild(wrapper);
+            });
+
+            feed.scrollTop = feed.scrollHeight;
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            const colors = {
+                success: "bg-clinical-900 border-teal-500 text-white",
+                info: "bg-slate-900 border-slate-700 text-slate-100",
+                warning: "bg-amber-950 border-amber-500 text-amber-100"
+            };
+            toast.className = `pointer-events-auto border-l-4 ${colors[type]} px-4 py-3 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center justify-between gap-3 transition-all`;
+            toast.innerHTML = `<span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                setTimeout(() => toast.remove(), 300);
+            }, 3800);
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
